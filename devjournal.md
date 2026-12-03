@@ -29,6 +29,38 @@ The repository is named `jkltunes`, contains only a minimal `README.md`, and is 
 - What are the planned user flow, routes, screen sketch, and main technical risk/fallback?
 - What is the Vercel deployment URL?
 
+## 2026-12-03 — Homepage and browser-session music preview
+
+### Context
+
+The requested first screen centers the JKL Tunes title above three areas: downloaded songs on the left, playlists in the middle, and an MP3 drag-and-drop/file picker on the right.
+
+### Decisions
+
+- Implement a three-column dark music-library dashboard with a centered masthead, distinct section headings, starter playlist cards, and a responsive single-column layout on phones.
+- Make the MP3 selector functional in the browser: files selected or dropped appear in the library, can be played with native audio controls, and are assigned to the selected playlist. Include playlist creation and track removal so the central playlist area works beyond static decoration.
+- Keep this as a browser-session preview. Audio uses temporary object URLs; the tracks disappear when the page closes. State this next to the upload control and in the README so users do not mistake local preview for server persistence.
+- Do not make a fake server upload route as part of a homepage-only milestone. Persistent storage still needs the hosted-storage design discussed above.
+- Add the visual design using local HTML, CSS, and JavaScript without a front-end framework. External Google Fonts are a progressive visual enhancement; system sans-serif fallbacks remain in place.
+
+### Alternatives considered
+
+- **Show static placeholder songs:** not selected because it could imply a library exists and would not demonstrate the requested upload area.
+- **Upload files directly to an unimplemented endpoint:** not selected because it would fail in this repository state and incorrectly suggest persistence.
+- **Use local browser object URLs for the preview:** selected because they support a real file picker, drag and drop, and audio playback without claiming server storage.
+
+### Tradeoffs / consequences
+
+- The page demonstrates the intended layout and basic add/play/organize loop, but browser-session tracks are neither uploaded nor persisted.
+- Only MP3 files are accepted in this iteration to match the requested interaction and keep format validation clear.
+- The layout uses three columns at wide screen sizes, two columns on medium screens, and one column on phones.
+
+### Open questions
+
+- Should user-created playlists be saved in browser storage, a database, or another persistence layer?
+- Which free storage path should support real uploads on Vercel, given function payload limits and ephemeral local disk?
+- Should title and artist metadata be parsed from audio tags in a later feature?
+
 ## Journal entry template
 
 ### YYYY-MM-DD — Short decision title
