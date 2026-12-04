@@ -11,6 +11,6 @@ Open `public/index.html` in a modern browser. The page includes the library, sta
 This is a front-end prototype. The Express server, persistent music storage, and public deployment are not implemented yet. Vercel Functions have a 4.5 MB request/response payload cap, so a hosted version needs a direct-to-storage design for typical audio files.
 
 - **Group members:** Christopher Bennett (confirm whether there are additional members)
-- **Deployed URL:** Not deployed yet
+- **Deployed URL:** Not deployed yet; the repository is prepared for a Vercel static deployment.
 
 See [AGENTS.md](AGENTS.md) for project constraints and [devjournal.md](devjournal.md) for design decisions and open questions.

@@ -61,6 +61,32 @@ The requested first screen centers the JKL Tunes title above three areas: downlo
 - Which free storage path should support real uploads on Vercel, given function payload limits and ephemeral local disk?
 - Should title and artist metadata be parsed from audio tags in a later feature?
 
+## 2026-12-03 — Preparing public static deployment
+
+### Context
+
+Christopher asked for the homepage to be live. The repository has a GitHub remote but no Vercel project files, Vercel CLI, or Vercel deployment credentials available in this environment. The app is currently a static browser-only preview.
+
+### Decisions
+
+- Configure Vercel's static output directory as `public` so the homepage files are served from the site root when the repository is imported into Vercel.
+- Do not claim the site is deployed yet. Creating the live Vercel deployment requires connecting the GitHub repository to a Vercel account, which is not available from this workspace session.
+
+### Alternatives considered
+
+- **Use an unrelated host to get a URL immediately:** not selected because the assignment specifies Vercel and this repository should follow that deployment target.
+- **Claim a predicted Vercel URL is live:** not selected because there is no Vercel project or deployment to verify.
+
+### Tradeoffs / consequences
+
+- The repository is ready for a static Vercel import, but no public URL exists until the account connection and first deployment are completed.
+- The homepage itself uses a browser-only temporary music preview; the deployed static page will not persist uploaded files.
+
+### Open questions
+
+- Can the repository owner connect `cdb39-stack/jkltunes` to their Vercel account, or provide an authenticated Vercel CLI session/token through the approved setup?
+- After connection, what public URL did Vercel assign and does the first deployment succeed?
+
 ## Journal entry template
 
 ### YYYY-MM-DD — Short decision title
