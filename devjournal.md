@@ -143,6 +143,24 @@ Christopher requested that playlist cards open to show their songs, allow changi
 - Should playlist order persist across reloads once local storage or a server database is added?
 - Should track movement also support drag and drop in addition to the accessible up/down controls?
 
+## 2026-12-06 — Spacing for song and playlist labels
+
+### Context
+
+Christopher noticed that a song title and its playlist label, and a playlist name and its track count, were appearing too close together.
+
+### Decision
+
+- Render song title and song metadata as separate block lines, and render playlist name and track count as separate block lines. Add a little vertical separation so the relationships read clearly at desktop and phone sizes.
+
+### Alternatives considered
+
+- Insert literal spaces into text content: not selected because the labels are separate elements and CSS layout is the right place to control their spacing.
+
+### Consequence
+
+- The labels remain independently styled and truncated, with visible breathing room between the name and its associated playlist/count.
+
 ## Journal entry template
 
 ### YYYY-MM-DD — Short decision title
