@@ -87,6 +87,62 @@ Christopher asked for the homepage to be live. The repository has a GitHub remot
 - Can the repository owner connect `cdb39-stack/jkltunes` to their Vercel account, or provide an authenticated Vercel CLI session/token through the approved setup?
 - After connection, what public URL did Vercel assign and does the first deployment succeed?
 
+## 2026-12-06 — Playlist inspection, ordering, and shuffle
+
+### Context
+
+Christopher requested that playlist cards open to show their songs, allow changing song order, and include shuffle without losing the original order established when the playlist was made.
+
+### Decisions
+
+- Make each playlist card a keyboard-accessible button. Selecting one reveals its songs inside the playlist panel.
+- Add up/down controls for explicit track reordering, plus Shuffle and Original order actions.
+- Store each playlist's original add order separately from its active display order. Manual moves and shuffle update only the active order; adding tracks appends to both. Shuffle starts from the preserved original sequence, and Original order copies that sequence back to the active order.
+- Keep the implementation in browser memory, consistent with the current preview. Refreshing or closing the page still clears the temporary library and playlist state.
+
+### Alternatives considered
+
+- **Replace the saved order with a shuffled list:** not selected because it would destroy the playlist's original sequence.
+- **Use drag-only reordering:** not selected because up/down buttons are easier to discover and operate with a keyboard or touch input.
+
+### Tradeoffs / consequences
+
+- Users can explicitly restore the order tracks were added after moving or shuffling them.
+- Shuffle changes only the visible order for the current page session; permanent playlist persistence is still out of scope until storage is implemented.
+
+### Open questions
+
+- Should playlist order persist across reloads once local storage or a server database is added?
+- Should track movement also support drag and drop in addition to the accessible up/down controls?
+
+## 2026-12-06 — Playlist inspection, ordering, and shuffle
+
+### Context
+
+Christopher requested that playlist cards open to show their songs, allow changing song order, and include shuffle without losing the original order established when the playlist was made.
+
+### Decisions
+
+- Make each playlist card a keyboard-accessible button. Selecting one reveals its songs inside the playlist panel.
+- Add up/down controls for explicit track reordering, plus Shuffle and Original order actions.
+- Store each playlist's original add order separately from its active display order. Manual moves and shuffle update only the active order; adding tracks appends to both. Shuffle starts from the preserved original sequence, and Original order copies that sequence back to the active order.
+- Keep the implementation in browser memory, consistent with the current preview. Refreshing or closing the page still clears the temporary library and playlist state.
+
+### Alternatives considered
+
+- **Replace the saved order with a shuffled list:** not selected because it would destroy the playlist's original sequence.
+- **Use drag-only reordering:** not selected because up/down buttons are easier to discover and operate with a keyboard or touch input.
+
+### Tradeoffs / consequences
+
+- Users can explicitly restore the order tracks were added after moving or shuffling them.
+- Shuffle changes only the visible order for the current page session; permanent playlist persistence is still out of scope until storage is implemented.
+
+### Open questions
+
+- Should playlist order persist across reloads once local storage or a server database is added?
+- Should track movement also support drag and drop in addition to the accessible up/down controls?
+
 ## Journal entry template
 
 ### YYYY-MM-DD — Short decision title

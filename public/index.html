@@ -38,7 +38,14 @@
             <button class="icon-button" id="add-playlist" type="button" aria-label="Create a playlist" title="Create a playlist">+</button>
           </div>
           <p class="section-description">A place for every kind of listening.</p>
-          <div class="playlist-list" id="playlist-list" aria-live="polite"></div>
+          <div class="playlist-list" id="playlist-list" role="group" aria-label="Your playlists"></div>
+          <div class="playlist-detail" id="playlist-detail" hidden>
+            <div class="playlist-detail-header">
+              <div class="playlist-detail-title"><p class="detail-eyebrow">NOW VIEWING</p><h3 id="selected-playlist-name"></h3><p class="detail-status" id="playlist-status" aria-live="polite"></p></div>
+              <div class="playlist-actions"><button class="small-action" id="shuffle-playlist" type="button">Shuffle</button><button class="small-action" id="restore-order" type="button">Original order</button></div>
+            </div>
+            <ol class="playlist-track-list" id="playlist-track-list" aria-label="Songs in this playlist"></ol>
+          </div>
           <div class="playlist-note"><span class="note-sparkle" aria-hidden="true">✳</span> Add a track and choose its playlist to start building your collection.</div>
         </section>
 
