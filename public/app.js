@@ -12,6 +12,30 @@ const playlistTrackList = document.querySelector("#playlist-track-list");
 const shuffleButton = document.querySelector("#shuffle-playlist");
 const restoreButton = document.querySelector("#restore-order");
 const addPlaylistButton = document.querySelector("#add-playlist");
+const themeToggle = document.querySelector("#theme-toggle");
+const themeColor = document.querySelector('meta[name="theme-color"]');
+
+function applyTheme(theme, save = true) {
+  document.documentElement.dataset.theme = theme;
+  themeToggle.checked = theme === "dark";
+  themeColor.content = theme === "dark" ? "#10121b" : "#f3f4f8";
+  if (save) {
+    try {
+      localStorage.setItem("jkltunes-theme", theme);
+    } catch {
+      // The visual theme still works if browser storage is unavailable.
+    }
+  }
+}
+
+try {
+  const savedTheme = localStorage.getItem("jkltunes-theme");
+  if (savedTheme === "light" || savedTheme === "dark") applyTheme(savedTheme, false);
+} catch {
+  // Keep the default dark theme if browser storage is unavailable.
+}
+
+themeToggle.addEventListener("change", () => applyTheme(themeToggle.checked ? "dark" : "light"));
 
 const playlists = [
   { id: "favorites", name: "Favorites", icon: "♥", tone: "rose", originalOrder: [], order: [] },

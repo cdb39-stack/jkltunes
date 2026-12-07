@@ -230,6 +230,32 @@ Christopher asked to keep a song in multiple playlists. The previous per-song pi
 
 - Should a playlist membership and its order persist across page reloads when storage is added?
 
+## 2026-12-07 — Light and dark theme switch
+
+### Context
+
+Christopher requested a slider to switch the homepage between light and dark modes.
+
+### Decisions
+
+- Add an accessible checkbox-based switch labeled Light and Dark in the masthead. Dark remains the default to preserve the existing appearance.
+- Define a light theme by overriding shared color variables and adjusting components with hard-coded dark colors, including playlist menus and uploaded-song cards.
+- Save the selected theme in local storage so the user's choice remains after a page refresh; if browser storage is unavailable, the switch still changes the current page.
+- Update the mobile browser theme-color metadata when the mode changes.
+
+### Alternatives considered
+
+- **Use a plain text link to toggle the theme:** not selected because the requested control is a slider and a switch communicates its two states clearly.
+- **Use only color-variable overrides:** not selected because several existing component text and menu colors were hard-coded for dark surfaces and need light-mode overrides for contrast.
+
+### Tradeoffs / consequences
+
+- Theme preference persists locally on the current browser/device only. It is not synced across devices or stored with an account.
+
+### Open questions
+
+- Should the initial theme follow the operating-system preference for first-time visitors?
+
 ## Journal entry template
 
 ### YYYY-MM-DD — Short decision title
