@@ -14,6 +14,21 @@ const restoreButton = document.querySelector("#restore-order");
 const addPlaylistButton = document.querySelector("#add-playlist");
 const themeToggle = document.querySelector("#theme-toggle");
 const themeColor = document.querySelector('meta[name="theme-color"]');
+const songDialog = document.querySelector("#song-dialog");
+const dialogSongTitle = document.querySelector("#dialog-song-title");
+const closeSongDialog = document.querySelector("#close-song-dialog");
+const coverDrop = document.querySelector("#cover-drop");
+const coverFileInput = document.querySelector("#cover-file");
+const coverImage = document.querySelector("#cover-image");
+const coverPlaceholder = document.querySelector("#cover-placeholder");
+const songAlbumInput = document.querySelector("#song-album");
+const songArtistInput = document.querySelector("#song-artist");
+const songYearInput = document.querySelector("#song-year");
+const detailFeedback = document.querySelector("#detail-feedback");
+const queueList = document.querySelector("#queue-list");
+const queueCount = document.querySelector("#queue-count");
+let activeDetailSongId = null;
+let activeQueueSongIds = [];
 
 function applyTheme(theme, save = true) {
   document.documentElement.dataset.theme = theme;
@@ -96,9 +111,11 @@ function renderPlaylistDetail() {
     const row = document.createElement("li");
     row.className = "playlist-track";
 
-    const name = document.createElement("span");
+    const name = document.createElement("button");
+    name.type = "button";
     name.className = "playlist-track-name";
     name.textContent = song.name;
+    name.addEventListener("click", () => openSongDetails(song, playlist.id));
 
     const up = document.createElement("button");
     up.type = "button";
@@ -174,11 +191,18 @@ function renderSongs() {
     item.className = "song-item";
     item.dataset.songId = song.id;
     item.innerHTML = `<span class="song-art" aria-hidden="true">♫</span>
-      <span class="song-copy"><span class="song-name"></span><span class="song-meta"></span></span>
+      <span class="song-copy"><button class="song-name song-title" type="button"></button><span class="song-meta"></span></span>
       <div class="song-actions"><button class="song-playlist-toggle" type="button" aria-expanded="false"></button>
       <button class="song-remove" type="button" aria-label="Remove song">×</button><div class="song-playlist-menu" hidden></div></div>
       <audio class="song-audio" controls preload="metadata"></audio>`;
     item.querySelector(".song-name").textContent = song.name;
+    item.querySelector(".song-title").addEventListener("click", () => openSongDetails(song));
+    if (song.coverUrl) {
+      const cover = document.createElement("img");
+      cover.src = song.coverUrl;
+      cover.alt = "";
+      item.querySelector(".song-art").replaceChildren(cover);
+    }
     const playlistNames = songPlaylists.map((item) => item.name);
     item.querySelector(".song-meta").textContent = `${playlistNames.length ? playlistNames.join(", ") : "Not in a playlist"} · ${formatSize(song.file.size)}`;
     item.querySelector("audio").src = song.url;
@@ -221,6 +245,7 @@ function renderSongs() {
 
     item.querySelector(".song-remove").addEventListener("click", () => {
       URL.revokeObjectURL(song.url);
+      if (song.coverUrl) URL.revokeObjectURL(song.coverUrl);
       songs.splice(songs.indexOf(song), 1);
       playlists.forEach((item) => {
         item.order = item.order.filter((id) => id !== song.id);
@@ -269,6 +294,106 @@ function removeSongFromPlaylist(song, playlistId) {
   playlist.order = playlist.order.filter((id) => id !== song.id);
   playlist.originalOrder = playlist.originalOrder.filter((id) => id !== song.id);
 }
+
+function openSongDetails(song, playlistId = null) {
+  const queuePlaylistId = playlistId && song.playlistIds.includes(playlistId)
+    ? playlistId
+    : song.playlistIds.includes(selectedPlaylistId) ? selectedPlaylistId : song.playlistIds[0];
+  const queuePlaylist = playlists.find((item) => item.id === queuePlaylistId);
+  activeQueueSongIds = queuePlaylist ? [...queuePlaylist.order] : songs.map((item) => item.id);
+  if (!activeQueueSongIds.includes(song.id)) activeQueueSongIds.unshift(song.id);
+  activeDetailSongId = song.id;
+  detailFeedback.textContent = "Details are saved in this browser session as you type.";
+  renderSongDetails();
+  if (!songDialog.open) songDialog.showModal();
+}
+
+function renderSongDetails() {
+  const song = songs.find((item) => item.id === activeDetailSongId);
+  if (!song) return;
+
+  dialogSongTitle.textContent = song.name;
+  songAlbumInput.value = song.album ?? "";
+  songArtistInput.value = song.artist ?? "";
+  songYearInput.value = song.year ?? "";
+  coverImage.hidden = !song.coverUrl;
+  coverPlaceholder.hidden = Boolean(song.coverUrl);
+  if (song.coverUrl) {
+    coverImage.src = song.coverUrl;
+    coverImage.alt = `Album cover for ${song.name}`;
+  } else {
+    coverImage.removeAttribute("src");
+    coverImage.alt = "";
+  }
+
+  const queueSongs = activeQueueSongIds.map((id) => songs.find((item) => item.id === id)).filter(Boolean);
+  queueList.replaceChildren();
+  queueCount.textContent = `${queueSongs.length} ${queueSongs.length === 1 ? "song" : "songs"}`;
+  queueSongs.forEach((queueSong) => {
+    const row = document.createElement("li");
+    const selectSong = document.createElement("button");
+    selectSong.type = "button";
+    selectSong.className = "queue-song";
+    selectSong.setAttribute("aria-current", String(queueSong.id === activeDetailSongId));
+    selectSong.textContent = queueSong.name;
+    selectSong.addEventListener("click", () => {
+      activeDetailSongId = queueSong.id;
+      detailFeedback.textContent = "Details are saved in this browser session as you type.";
+      renderSongDetails();
+    });
+    row.append(selectSong);
+    queueList.append(row);
+  });
+}
+
+function updateSongMetadata(field, value) {
+  const song = songs.find((item) => item.id === activeDetailSongId);
+  if (!song) return;
+  song[field] = value;
+}
+
+function setSongCover(file) {
+  if (!file) return;
+  const supportedType = ["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type);
+  const supportedName = /\.(png|jpe?g|webp|gif)$/i.test(file.name);
+  if (!supportedType && !supportedName) {
+    detailFeedback.textContent = "Choose a PNG, JPG, WebP, or GIF image for the album cover.";
+    return;
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    detailFeedback.textContent = "Choose an image smaller than 8 MB.";
+    return;
+  }
+  const song = songs.find((item) => item.id === activeDetailSongId);
+  if (!song) return;
+  if (song.coverUrl) URL.revokeObjectURL(song.coverUrl);
+  song.coverUrl = URL.createObjectURL(file);
+  detailFeedback.textContent = "Album cover updated for this browser session.";
+  renderSongDetails();
+  renderSongs();
+  coverFileInput.value = "";
+}
+
+songAlbumInput.addEventListener("input", () => updateSongMetadata("album", songAlbumInput.value));
+songArtistInput.addEventListener("input", () => updateSongMetadata("artist", songArtistInput.value));
+songYearInput.addEventListener("input", () => updateSongMetadata("year", songYearInput.value));
+coverFileInput.addEventListener("change", () => setSongCover(coverFileInput.files[0]));
+coverDrop.addEventListener("dragover", (event) => {
+  event.preventDefault();
+  coverDrop.classList.add("is-dragging");
+});
+coverDrop.addEventListener("dragleave", (event) => {
+  if (!coverDrop.contains(event.relatedTarget)) coverDrop.classList.remove("is-dragging");
+});
+coverDrop.addEventListener("drop", (event) => {
+  event.preventDefault();
+  coverDrop.classList.remove("is-dragging");
+  setSongCover(event.dataTransfer.files[0]);
+});
+closeSongDialog.addEventListener("click", () => songDialog.close());
+songDialog.addEventListener("click", (event) => {
+  if (event.target === songDialog) songDialog.close();
+});
 
 function addFiles(fileList) {
   const files = Array.from(fileList);

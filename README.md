@@ -4,7 +4,7 @@ JKL Tunes is a personal music library prototype for organizing and playing music
 
 ## Current homepage preview
 
-Open `public/index.html` in a modern browser. The page includes the library, starter playlists, and an MP3 drag-and-drop/file picker. Added tracks can be played and organized during the current browser session; they are not yet uploaded to or saved by a server.
+Open `public/index.html` in a modern browser. The page includes the library, playlists, and an MP3 drag-and-drop/file picker. Click a song title to view its queue, add a cover image, and edit its album, artist, and year. Tracks, covers, and details stay in the current browser session; they are not yet uploaded to or saved by a server.
 
 ## Project status
 

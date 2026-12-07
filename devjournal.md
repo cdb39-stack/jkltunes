@@ -277,6 +277,38 @@ Christopher asked that switching between light and dark mode feel less abrupt, w
 
 - Theme switching takes about 0.7 seconds to complete; reduced-motion preferences shorten transitions.
 
+## 2026-12-07 — Song details, cover art, and queue
+
+### Context
+
+Christopher requested a detail view opened by clicking a song, showing its cover art, a queue, and editable album, artist, and year information. The user should be able to select or drag in a cover image and keep it associated with that song until changing it.
+
+### Decisions
+
+- Make song titles in both the downloaded-songs list and playlist view open a native modal dialog with song details and a queue.
+- Use the current playlist's order for the queue when the song is opened from a playlist (or belongs to the currently selected playlist); otherwise use the library's upload order. Queue entries can be selected to inspect another song without closing the dialog.
+- Add editable Album, Artist, and Year made fields that update the in-memory song object as the user types.
+- Let the cover area open the file picker or accept drag and drop. Accept PNG, JPEG, WebP, and GIF images up to 8 MB. Store a temporary object URL on that song, revoke the prior cover when it is changed, and show the cover in the song's library art tile.
+- State clearly that metadata and cover images are kept only for the browser session. This static preview does not upload them to persistent server storage.
+
+### Alternatives considered
+
+- **Open details in a separate page:** not selected because a dialog keeps the user in the library and can show the queue alongside the selected song.
+- **Persist image and metadata to the server:** deferred because the current application has no server or persistent storage implementation.
+- **Accept SVG covers:** not selected; raster formats are sufficient for album artwork and simpler to validate for the preview.
+
+### Tradeoffs / consequences
+
+- The dialog supports editing details and images, but the values disappear when the page session ends.
+- The queue is a snapshot of the selected playlist order or library order when the dialog opens.
+- Image file size is limited to 8 MB in the browser preview to bound local memory use.
+
+### Open questions
+
+- Should track details and cover artwork persist in a database or object store when server storage is implemented?
+- Should users edit the song title and artist fields from the main library row as well?
+- Should queue order track later playlist changes while the dialog remains open?
+
 ## Journal entry template
 
 ### YYYY-MM-DD — Short decision title
