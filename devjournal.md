@@ -189,6 +189,20 @@ Christopher requested that uploads remain unassigned by default and that each so
 - Should a song be allowed to belong to multiple playlists later?
 - Should per-song playlist assignments persist after the page is refreshed?
 
+## 2026-12-07 — Refresh song menus when playlists are created
+
+### Context
+
+Christopher noticed that a newly created playlist appeared in the playlist panel but not in existing songs' playlist menus until a song was added.
+
+### Decision
+
+- Re-render the song list after creating a playlist so each existing song's per-song menu receives the updated playlist options immediately.
+
+### Consequence
+
+- Playlist creation now updates both the playlist panel and all existing song menus in the same interaction; this does not change song assignments or ordering.
+
 ## Journal entry template
 
 ### YYYY-MM-DD — Short decision title

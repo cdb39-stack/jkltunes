@@ -295,6 +295,7 @@ addPlaylistButton.addEventListener("click", () => {
   playlists.push({ id, name: name.trim(), icon: "♫", tone: ["violet", "teal", "rose"][playlists.length % 3], originalOrder: [], order: [] });
   selectedPlaylistId = id;
   renderPlaylists();
+  renderSongs();
   setStatus(`Playlist “${name.trim()}” created. Use Add to playlist on a song to assign it.`);
 });
 
