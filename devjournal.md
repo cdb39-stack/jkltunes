@@ -161,6 +161,34 @@ Christopher noticed that a song title and its playlist label, and a playlist nam
 
 - The labels remain independently styled and truncated, with visible breathing room between the name and its associated playlist/count.
 
+## 2026-12-07 — Assign playlists from each song
+
+### Context
+
+Christopher requested that uploads remain unassigned by default and that each song provide its own playlist picker.
+
+### Decisions
+
+- Remove the playlist selector from the upload panel. New MP3s now enter the library with no playlist membership.
+- Add an “Add to playlist” control on each song. Its dropdown lists available playlists; choosing one assigns or moves the song, and an assigned song can be removed from its playlist from the same menu.
+- Keep the one-playlist-per-song behavior from the previous model. Moving a song removes it from the prior playlist and appends it to the destination playlist's original and current order.
+- Show “Not in a playlist” for unassigned songs and explain the per-song flow in the upload status and playlist helper text.
+
+### Alternatives considered
+
+- **Keep the upload-level playlist selector:** not selected because it makes every song inherit a playlist choice made before upload.
+- **Allow a song to belong to multiple playlists:** not selected for this change; the existing application model assigns one playlist per song, and multi-membership would require a broader data model change.
+
+### Tradeoffs / consequences
+
+- Users choose membership after upload and can organize songs independently.
+- Moving a song changes its playlist membership and starts it at the end of the new playlist's original add order.
+
+### Open questions
+
+- Should a song be allowed to belong to multiple playlists later?
+- Should per-song playlist assignments persist after the page is refreshed?
+
 ## Journal entry template
 
 ### YYYY-MM-DD — Short decision title

@@ -5,7 +5,6 @@ const songEmpty = document.querySelector("#song-empty");
 const songCount = document.querySelector("#song-count");
 const uploadStatus = document.querySelector("#upload-status");
 const playlistList = document.querySelector("#playlist-list");
-const playlistSelect = document.querySelector("#playlist-select");
 const playlistDetail = document.querySelector("#playlist-detail");
 const selectedPlaylistName = document.querySelector("#selected-playlist-name");
 const playlistStatus = document.querySelector("#playlist-status");
@@ -29,7 +28,6 @@ function setStatus(message, isError = false) {
 
 function renderPlaylists() {
   playlistList.replaceChildren();
-  playlistSelect.replaceChildren();
 
   playlists.forEach((playlist) => {
     const card = document.createElement("button");
@@ -48,14 +46,8 @@ function renderPlaylists() {
       renderPlaylists();
     });
     playlistList.append(card);
-
-    const option = document.createElement("option");
-    option.value = playlist.id;
-    option.textContent = playlist.name;
-    playlistSelect.append(option);
   });
 
-  if (selectedPlaylistId) playlistSelect.value = selectedPlaylistId;
   if (selectedPlaylistId) renderPlaylistDetail();
 }
 
@@ -69,7 +61,7 @@ function renderPlaylistDetail() {
   if (playlist.order.length === 0) {
     const empty = document.createElement("li");
     empty.className = "playlist-empty";
-    empty.textContent = "No songs in this playlist yet. Add an MP3 and choose this playlist.";
+    empty.textContent = "No songs here yet. Add an MP3, then choose this playlist from its song menu.";
     playlistTrackList.append(empty);
     return;
   }
@@ -158,11 +150,50 @@ function renderSongs() {
     item.className = "song-item";
     item.innerHTML = `<span class="song-art" aria-hidden="true">♫</span>
       <span class="song-copy"><span class="song-name"></span><span class="song-meta"></span></span>
-      <button class="song-remove" type="button" aria-label="Remove song">×</button>
+      <div class="song-actions"><button class="song-playlist-toggle" type="button" aria-expanded="false"></button>
+      <button class="song-remove" type="button" aria-label="Remove song">×</button><div class="song-playlist-menu" hidden></div></div>
       <audio class="song-audio" controls preload="metadata"></audio>`;
     item.querySelector(".song-name").textContent = song.name;
-    item.querySelector(".song-meta").textContent = `${playlist?.name ?? "Unsorted"} · ${formatSize(song.file.size)}`;
+    item.querySelector(".song-meta").textContent = `${playlist?.name ?? "Not in a playlist"} · ${formatSize(song.file.size)}`;
     item.querySelector("audio").src = song.url;
+
+    const toggle = item.querySelector(".song-playlist-toggle");
+    const menu = item.querySelector(".song-playlist-menu");
+    menu.id = `playlist-menu-${song.id}`;
+    menu.setAttribute("role", "group");
+    menu.setAttribute("aria-label", `Choose a playlist for ${song.name}`);
+    toggle.setAttribute("aria-controls", menu.id);
+    toggle.textContent = song.playlistId ? "Change playlist ▾" : "Add to playlist ▾";
+    toggle.setAttribute("aria-label", `${song.playlistId ? "Change" : "Add"} playlist for ${song.name}`);
+    toggle.addEventListener("click", () => {
+      const shouldOpen = menu.hidden;
+      document.querySelectorAll(".song-playlist-menu").forEach((openMenu) => {
+        openMenu.hidden = true;
+        openMenu.parentElement.querySelector(".song-playlist-toggle").setAttribute("aria-expanded", "false");
+      });
+      if (!shouldOpen) return;
+      menu.hidden = false;
+      toggle.setAttribute("aria-expanded", "true");
+    });
+
+    playlists.forEach((option) => {
+      const choice = document.createElement("button");
+      choice.type = "button";
+      choice.textContent = option.name;
+      choice.setAttribute("aria-pressed", String(option.id === song.playlistId));
+      choice.addEventListener("click", () => assignSongToPlaylist(song, option.id));
+      menu.append(choice);
+    });
+
+    if (song.playlistId) {
+      const removeFromPlaylist = document.createElement("button");
+      removeFromPlaylist.type = "button";
+      removeFromPlaylist.className = "remove-playlist-choice";
+      removeFromPlaylist.textContent = "Remove from playlist";
+      removeFromPlaylist.addEventListener("click", () => unassignSong(song));
+      menu.append(removeFromPlaylist);
+    }
+
     item.querySelector(".song-remove").addEventListener("click", () => {
       URL.revokeObjectURL(song.url);
       songs.splice(songs.indexOf(song), 1);
@@ -180,6 +211,40 @@ function renderSongs() {
   songCount.textContent = `${songs.length} ${songs.length === 1 ? "track" : "tracks"}`;
 }
 
+function assignSongToPlaylist(song, playlistId) {
+  const target = playlists.find((item) => item.id === playlistId);
+  if (!target) return;
+  if (song.playlistId === playlistId) {
+    renderSongs();
+    return;
+  }
+
+  removeSongFromCurrentPlaylist(song);
+  song.playlistId = playlistId;
+  target.originalOrder.push(song.id);
+  target.order.push(song.id);
+  renderSongs();
+  renderPlaylists();
+  setStatus(`Added ${song.name} to ${target.name}.`);
+}
+
+function unassignSong(song) {
+  const previous = playlists.find((item) => item.id === song.playlistId);
+  if (!previous) return;
+  removeSongFromCurrentPlaylist(song);
+  song.playlistId = null;
+  renderSongs();
+  renderPlaylists();
+  setStatus(`Removed ${song.name} from ${previous.name}.`);
+}
+
+function removeSongFromCurrentPlaylist(song) {
+  const current = playlists.find((item) => item.id === song.playlistId);
+  if (!current) return;
+  current.order = current.order.filter((id) => id !== song.id);
+  current.originalOrder = current.originalOrder.filter((id) => id !== song.id);
+}
+
 function addFiles(fileList) {
   const files = Array.from(fileList);
   if (files.length === 0) return;
@@ -191,26 +256,21 @@ function addFiles(fileList) {
     return;
   }
 
-  const playlist = playlists.find((item) => item.id === playlistSelect.value) ?? playlists[0];
   files.forEach((file) => {
     const id = typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
     const song = {
       id,
       file,
       name: file.name.replace(/[.]mp3$/i, "") || "Untitled track",
-      playlistId: playlist.id,
+      playlistId: null,
       url: URL.createObjectURL(file),
     };
     songs.push(song);
-    playlist.originalOrder.push(id);
-    playlist.order.push(id);
   });
 
-  selectedPlaylistId = playlist.id;
-  playlistStatus.textContent = "Original order follows when tracks were added.";
   renderSongs();
   renderPlaylists();
-  setStatus(`${files.length} ${files.length === 1 ? "MP3 added" : "MP3s added"}. Available until this page is closed.`);
+  setStatus(`${files.length} ${files.length === 1 ? "MP3 added" : "MP3s added"}. Use Add to playlist on a song to organize it.`);
   input.value = "";
 }
 
@@ -235,8 +295,7 @@ addPlaylistButton.addEventListener("click", () => {
   playlists.push({ id, name: name.trim(), icon: "♫", tone: ["violet", "teal", "rose"][playlists.length % 3], originalOrder: [], order: [] });
   selectedPlaylistId = id;
   renderPlaylists();
-  playlistSelect.value = id;
-  setStatus(`Playlist “${name.trim()}” created. Choose it when adding songs.`);
+  setStatus(`Playlist “${name.trim()}” created. Use Add to playlist on a song to assign it.`);
 });
 
 shuffleButton.addEventListener("click", shufflePlaylist);
