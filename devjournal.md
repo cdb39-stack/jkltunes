@@ -256,6 +256,27 @@ Christopher requested a slider to switch the homepage between light and dark mod
 
 - Should the initial theme follow the operating-system preference for first-time visitors?
 
+## 2026-12-07 — Animate theme transitions
+
+### Context
+
+Christopher asked that switching between light and dark mode feel less abrupt, with the background gradients shifting subtly.
+
+### Decisions
+
+- Crossfade separate dark and light gradient layers over the themed page background instead of trying to interpolate a gradient image directly.
+- Add a gradual transition for theme-sensitive text, panel surfaces, borders, and controls so the gradient shift and color changes feel coordinated.
+- Preserve the existing reduced-motion rule so visitors who request reduced motion do not receive the longer animation.
+
+### Alternatives considered
+
+- **Change the gradient immediately with no transition:** not selected because background-image replacement is abrupt.
+- **Use a large animated transition everywhere:** not selected; the crossfade is limited to a short, subtle opacity and color change.
+
+### Tradeoffs / consequences
+
+- Theme switching takes about 0.7 seconds to complete; reduced-motion preferences shorten transitions.
+
 ## Journal entry template
 
 ### YYYY-MM-DD — Short decision title
