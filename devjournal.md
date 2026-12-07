@@ -203,6 +203,33 @@ Christopher noticed that a newly created playlist appeared in the playlist panel
 
 - Playlist creation now updates both the playlist panel and all existing song menus in the same interaction; this does not change song assignments or ordering.
 
+## 2026-12-07 — Allow songs in multiple playlists
+
+### Context
+
+Christopher asked to keep a song in multiple playlists. The previous per-song picker treated playlist choice as a move, removing a song from its prior playlist when another was selected.
+
+### Decisions
+
+- Replace each song's single `playlistId` with a `playlistIds` membership list.
+- Make each playlist in the song dropdown an independent toggle. A checked choice adds membership; unchecking it removes the song only from that playlist.
+- Keep playlist order and original add order independent for each playlist. When a song is added to another playlist, append it to that playlist without disturbing memberships or ordering elsewhere.
+- Keep the dropdown open after a selection so a user can add a song to several playlists in one pass. Display every assigned playlist in the song's metadata line.
+
+### Alternatives considered
+
+- **Keep a single playlist assignment and treat selection as moving:** replaced because it did not match the requested multi-playlist behavior.
+- **Close the picker after every selection:** not selected because it makes assigning several playlists unnecessarily repetitive.
+
+### Tradeoffs / consequences
+
+- A track can appear independently in multiple playlist views and can have a different order in each.
+- Removing membership from one playlist leaves all other memberships intact; removing the track from the library still removes it from every playlist.
+
+### Open questions
+
+- Should a playlist membership and its order persist across page reloads when storage is added?
+
 ## Journal entry template
 
 ### YYYY-MM-DD — Short decision title
