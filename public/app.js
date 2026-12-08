@@ -28,6 +28,7 @@ const playlistDialogShuffleButton = document.querySelector("#playlist-dialog-shu
 const playlistDialogRestoreButton = document.querySelector("#playlist-dialog-restore");
 const playlistDialogDeleteButton = document.querySelector("#playlist-dialog-delete");
 const playbackStatus = document.querySelector("#playback-status");
+const keyboardShortcuts = document.querySelector("#keyboard-shortcuts");
 const addPlaylistButton = document.querySelector("#add-playlist");
 const themeToggle = document.querySelector("#theme-toggle");
 const themeColor = document.querySelector('meta[name="theme-color"]');
@@ -500,6 +501,7 @@ async function startPlayback(songId, playlistId = null, queueIds = null) {
   audio.pause();
   if (audio.readyState > 0) audio.currentTime = 0;
   activePlayback = { songId, playlistId: playlist?.id ?? null, queueIds: playbackQueue };
+  updateKeyboardShortcutVisibility();
   updatePlaylistQueuePlaying(songId);
   playbackStatus.textContent = `Playing ${song.name}.`;
   try {
@@ -522,6 +524,7 @@ function advancePlayback(songId) {
     startPlayback(nextSongId, playback.playlistId, playback.queueIds);
   } else {
     activePlayback = null;
+    updateKeyboardShortcutVisibility();
     updatePlaylistQueuePlaying(null);
     playbackStatus.textContent = "Playback finished.";
   }
@@ -533,6 +536,14 @@ function getKeyboardTargetSongId() {
   if (focusedQueueRow?.dataset.songId) return focusedQueueRow.dataset.songId;
   return activePlayback?.songId ?? null;
 }
+
+function updateKeyboardShortcutVisibility() {
+  const selectedSongId = getKeyboardTargetSongId();
+  keyboardShortcuts.hidden = !songs.some((song) => song.id === selectedSongId);
+}
+
+document.addEventListener("focusin", updateKeyboardShortcutVisibility);
+document.addEventListener("focusout", () => queueMicrotask(updateKeyboardShortcutVisibility));
 
 document.addEventListener("keydown", (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
@@ -610,6 +621,7 @@ function renderSongs() {
       if (!activePlayback || activePlayback.songId !== song.id) {
         activePlayback = { songId: song.id, playlistId: null, queueIds: [song.id] };
       }
+      updateKeyboardShortcutVisibility();
       updatePlaylistQueuePlaying(song.id);
       playbackStatus.textContent = `Playing ${song.name}.`;
     });
@@ -681,6 +693,7 @@ function renderSongs() {
   });
 
   songCount.textContent = `${songs.length} ${songs.length === 1 ? "track" : "tracks"}`;
+  updateKeyboardShortcutVisibility();
 }
 
 function toggleSongPlaylist(song, playlistId) {
@@ -729,6 +742,7 @@ function openSongDetails(song, playlistId = null) {
   detailFeedback.textContent = "Details are saved on this device as you type.";
   renderSongDetails();
   if (!songDialog.open) songDialog.showModal();
+  updateKeyboardShortcutVisibility();
 }
 
 function renderSongDetails() {

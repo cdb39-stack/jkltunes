@@ -473,6 +473,10 @@ Christopher asked for keyboard controls to seek and pause a selected song.
 
 Christopher clarified that K should also resume the selected song. K now pauses active playback or calls `play()` for a paused selected song; a rejected playback request reports an error in the playback status. The page hint and README describe this as toggle pause/resume. This keeps the single K shortcut useful for both states while preserving the J/L and arrow seek behavior.
 
+### Follow-up — Show shortcuts in the top-right header
+
+Christopher asked to move the keyboard hint out of the playlist section. Place it at the top-right of the masthead and keep it hidden until a song is selected or playing. Update visibility when song details open, a song row receives focus, playback starts or ends, or the library rerenders after deletion. This makes the controls easy to find without tying them to playlists.
+
 ## 2026-11-19 — JKL Tunes proposal and content boundaries
 
 ### Context
