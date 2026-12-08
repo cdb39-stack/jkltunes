@@ -12,6 +12,7 @@ const playlistTrackList = document.querySelector("#playlist-track-list");
 const shuffleButton = document.querySelector("#shuffle-playlist");
 const restoreButton = document.querySelector("#restore-order");
 const playPlaylistButton = document.querySelector("#play-playlist");
+const deletePlaylistButton = document.querySelector("#delete-playlist");
 const playbackStatus = document.querySelector("#playback-status");
 const addPlaylistButton = document.querySelector("#add-playlist");
 const themeToggle = document.querySelector("#theme-toggle");
@@ -197,6 +198,30 @@ function playPlaylist(playlistId) {
     return;
   }
   startPlayback(playlist.order[0], playlist.id);
+}
+
+function deletePlaylist(playlistId) {
+  const playlistIndex = playlists.findIndex((item) => item.id === playlistId);
+  if (playlistIndex < 0) return;
+  const playlist = playlists[playlistIndex];
+  if (!window.confirm(`Delete the playlist “${playlist.name}”? The songs will stay in your library.`)) return;
+
+  if (activePlayback?.playlistId === playlist.id) {
+    const activeAudio = Array.from(songList.querySelectorAll("audio.song-audio"))
+      .find((audio) => audio.closest(".song-item")?.dataset.songId === activePlayback.songId);
+    activeAudio?.pause();
+    if (activeAudio?.readyState > 0) activeAudio.currentTime = 0;
+    activePlayback = null;
+    playbackStatus.textContent = `Stopped playback because ${playlist.name} was deleted.`;
+  }
+
+  songs.forEach((song) => {
+    song.playlistIds = song.playlistIds.filter((id) => id !== playlist.id);
+  });
+  playlists.splice(playlistIndex, 1);
+  selectedPlaylistId = null;
+  renderSongs();
+  renderPlaylists();
 }
 
 async function startPlayback(songId, playlistId = null, queueIds = null) {
@@ -538,5 +563,6 @@ addPlaylistButton.addEventListener("click", () => {
 shuffleButton.addEventListener("click", shufflePlaylist);
 restoreButton.addEventListener("click", restoreOriginalOrder);
 playPlaylistButton.addEventListener("click", () => playPlaylist(selectedPlaylistId));
+deletePlaylistButton.addEventListener("click", () => deletePlaylist(selectedPlaylistId));
 renderPlaylists();
 renderSongs();

@@ -340,6 +340,33 @@ Christopher requested controls to play a playlist from its first song, play an i
 - Should the player provide a persistent global play/pause bar independent of the library cards?
 - Should playlist playback remember its position after a page refresh once persistence is implemented?
 
+## 2026-12-07 — Delete playlists
+
+### Context
+
+Christopher requested the ability to delete a playlist.
+
+### Decisions
+
+- Add a Delete playlist action to the selected playlist's controls and confirm before removal.
+- Delete only the playlist and its membership references. Keep all tracks in the downloaded library, even if they are no longer in any playlist.
+- If playback is currently following the playlist being deleted, pause and reset its active audio and report that playback stopped. Standalone playback and playback from other playlists continue.
+- Refresh the song labels and playlist panel immediately after deletion.
+
+### Alternatives considered
+
+- **Delete tracks along with the playlist:** not selected because playlist membership is organizational; deleting a playlist should not delete the user's audio.
+- **Delete immediately without a confirmation prompt:** not selected because this removes the playlist's custom order and contents.
+
+### Tradeoffs / consequences
+
+- Deleting a playlist removes its saved order and memberships, but tracks remain available in the library.
+- Playlist deletion and membership changes are temporary in the current browser-session data model.
+
+### Open questions
+
+- Should deleted playlists be recoverable once playlist persistence is implemented?
+
 ## Journal entry template
 
 ### YYYY-MM-DD — Short decision title
