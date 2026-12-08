@@ -477,6 +477,10 @@ Christopher clarified that K should also resume the selected song. K now pauses 
 
 Christopher asked to move the keyboard hint out of the playlist section. Place it at the top-right of the masthead and keep it hidden until a song is selected or playing. Update visibility when song details open, a song row receives focus, playback starts or ends, or the library rerenders after deletion. This makes the controls easy to find without tying them to playlists.
 
+### Follow-up — Improve shortcut hint readability
+
+Christopher asked to make the hint easier to read. Increase its font from 9px to 12px, use the normal muted text color instead of the faintest text color, and allow a wider header area so the larger labels wrap less often.
+
 ## 2026-11-19 — JKL Tunes proposal and content boundaries
 
 ### Context
