@@ -11,6 +11,8 @@ const playlistStatus = document.querySelector("#playlist-status");
 const playlistTrackList = document.querySelector("#playlist-track-list");
 const shuffleButton = document.querySelector("#shuffle-playlist");
 const restoreButton = document.querySelector("#restore-order");
+const playPlaylistButton = document.querySelector("#play-playlist");
+const playbackStatus = document.querySelector("#playback-status");
 const addPlaylistButton = document.querySelector("#add-playlist");
 const themeToggle = document.querySelector("#theme-toggle");
 const themeColor = document.querySelector('meta[name="theme-color"]');
@@ -59,6 +61,7 @@ const playlists = [
 ];
 const songs = [];
 let selectedPlaylistId = null;
+let activePlayback = null;
 
 function setStatus(message, isError = false) {
   uploadStatus.textContent = message;
@@ -117,6 +120,13 @@ function renderPlaylistDetail() {
     name.textContent = song.name;
     name.addEventListener("click", () => openSongDetails(song, playlist.id));
 
+    const playButton = document.createElement("button");
+    playButton.type = "button";
+    playButton.className = "playlist-track-play";
+    playButton.textContent = "▶";
+    playButton.setAttribute("aria-label", `Play ${song.name}`);
+    playButton.addEventListener("click", () => startPlayback(song.id, playlist.id));
+
     const up = document.createElement("button");
     up.type = "button";
     up.className = "track-move";
@@ -133,7 +143,7 @@ function renderPlaylistDetail() {
     down.setAttribute("aria-label", `Move ${song.name} down`);
     down.addEventListener("click", () => moveTrack(playlist, index, 1));
 
-    row.append(name, up, down);
+    row.append(name, playButton, up, down);
     playlistTrackList.append(row);
   });
 }
@@ -180,6 +190,59 @@ function formatSize(bytes) {
     : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function playPlaylist(playlistId) {
+  const playlist = playlists.find((item) => item.id === playlistId);
+  if (!playlist || playlist.order.length === 0) {
+    playbackStatus.textContent = "Add songs to this playlist before playing it.";
+    return;
+  }
+  startPlayback(playlist.order[0], playlist.id);
+}
+
+async function startPlayback(songId, playlistId = null, queueIds = null) {
+  const song = songs.find((item) => item.id === songId);
+  const audio = Array.from(songList.querySelectorAll("audio.song-audio"))
+    .find((item) => item.closest(".song-item")?.dataset.songId === songId);
+  if (!song || !audio) return;
+
+  const playlist = playlists.find((item) => item.id === playlistId && item.order.includes(songId));
+  let playbackQueue = queueIds ? [...queueIds] : playlist
+    ? playlist.order.slice(playlist.order.indexOf(songId))
+    : [songId];
+  if (playbackQueue.length === 0) playbackQueue = [songId];
+
+  document.querySelectorAll("audio.song-audio").forEach((otherAudio) => {
+    otherAudio.pause();
+    if (otherAudio !== audio && otherAudio.readyState > 0) otherAudio.currentTime = 0;
+  });
+  audio.pause();
+  if (audio.readyState > 0) audio.currentTime = 0;
+  activePlayback = { songId, playlistId: playlist?.id ?? null, queueIds: playbackQueue };
+  playbackStatus.textContent = `Playing ${song.name}.`;
+  try {
+    await audio.play();
+  } catch {
+    if (activePlayback?.songId === songId) activePlayback = null;
+    playbackStatus.textContent = `Could not play ${song.name}. Check that the MP3 is supported and try again.`;
+  }
+}
+
+function advancePlayback(songId) {
+  if (!activePlayback || activePlayback.songId !== songId) return;
+  const playback = activePlayback;
+  let nextIndex = playback.queueIds.indexOf(songId) + 1;
+  while (nextIndex < playback.queueIds.length && !songs.some((song) => song.id === playback.queueIds[nextIndex])) {
+    nextIndex += 1;
+  }
+  const nextSongId = playback.queueIds[nextIndex];
+  if (nextSongId) {
+    startPlayback(nextSongId, playback.playlistId, playback.queueIds);
+  } else {
+    activePlayback = null;
+    playbackStatus.textContent = "Playback finished.";
+  }
+}
+
 function renderSongs() {
   songList.replaceChildren();
   songEmpty.hidden = songs.length > 0;
@@ -205,7 +268,23 @@ function renderSongs() {
     }
     const playlistNames = songPlaylists.map((item) => item.name);
     item.querySelector(".song-meta").textContent = `${playlistNames.length ? playlistNames.join(", ") : "Not in a playlist"} · ${formatSize(song.file.size)}`;
-    item.querySelector("audio").src = song.url;
+    const audio = item.querySelector("audio");
+    audio.src = song.url;
+    audio.addEventListener("play", () => {
+      document.querySelectorAll("audio.song-audio").forEach((otherAudio) => {
+        if (otherAudio !== audio) otherAudio.pause();
+      });
+      if (!activePlayback || activePlayback.songId !== song.id) {
+        activePlayback = { songId: song.id, playlistId: null, queueIds: [song.id] };
+      }
+      playbackStatus.textContent = `Playing ${song.name}.`;
+    });
+    audio.addEventListener("ended", () => advancePlayback(song.id));
+    audio.addEventListener("error", () => {
+      if (activePlayback?.songId === song.id) {
+        playbackStatus.textContent = `Could not play ${song.name}. Check that the MP3 is supported.`;
+      }
+    });
 
     const toggle = item.querySelector(".song-playlist-toggle");
     const menu = item.querySelector(".song-playlist-menu");
@@ -244,6 +323,13 @@ function renderSongs() {
     });
 
     item.querySelector(".song-remove").addEventListener("click", () => {
+      if (activePlayback?.songId === song.id) {
+        audio.pause();
+        activePlayback = null;
+        playbackStatus.textContent = "The playing song was removed.";
+      } else if (activePlayback) {
+        activePlayback.queueIds = activePlayback.queueIds.filter((id) => id !== song.id);
+      }
       URL.revokeObjectURL(song.url);
       if (song.coverUrl) URL.revokeObjectURL(song.coverUrl);
       songs.splice(songs.indexOf(song), 1);
@@ -451,5 +537,6 @@ addPlaylistButton.addEventListener("click", () => {
 
 shuffleButton.addEventListener("click", shufflePlaylist);
 restoreButton.addEventListener("click", restoreOriginalOrder);
+playPlaylistButton.addEventListener("click", () => playPlaylist(selectedPlaylistId));
 renderPlaylists();
 renderSongs();

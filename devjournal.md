@@ -309,6 +309,37 @@ Christopher requested a detail view opened by clicking a song, showing its cover
 - Should users edit the song title and artist fields from the main library row as well?
 - Should queue order track later playlist changes while the dialog remains open?
 
+## 2026-12-07 — Playlist and exclusive song playback
+
+### Context
+
+Christopher requested controls to play a playlist from its first song, play an individual song in a playlist, and stop prior playlist audio when starting a different playlist or song.
+
+### Decisions
+
+- Add a Play playlist action to an open playlist and a play control beside each song in its playlist view.
+- Starting a playlist uses its current order (including manual reorder or shuffle), begins at the first track, and automatically continues to following tracks when each track ends.
+- Starting an individual playlist track begins at that track and continues through the remainder of that playlist order.
+- Starting a track from the main library audio control plays it as a standalone item. Any other active song is paused, so only one audio track plays at a time.
+- Keep the existing per-song native audio controls as the actual playback elements, and coordinate them through one active playback state that owns the current queue.
+- Report unsupported playback through the playlist panel's live status message.
+
+### Alternatives considered
+
+- **Create a second hidden audio player for playlist playback:** not selected because reusing each song's existing audio element avoids duplicate players and keeps its native controls synchronized.
+- **Stop after the first song:** not selected because a playlist play action should proceed through the playlist in order.
+- **Let separate library audio controls play concurrently:** not selected because starting any new song should stop the previous one.
+
+### Tradeoffs / consequences
+
+- Playlist playback follows a snapshot of the playlist's order when playback starts. Starting playback again picks up any later order changes.
+- Direct playback from the library is standalone; playlist continuation is available through the playlist's play controls.
+
+### Open questions
+
+- Should the player provide a persistent global play/pause bar independent of the library cards?
+- Should playlist playback remember its position after a page refresh once persistence is implemented?
+
 ## Journal entry template
 
 ### YYYY-MM-DD — Short decision title
