@@ -485,6 +485,31 @@ Christopher asked to make the hint easier to read. Increase its font from 9px to
 
 Christopher asked to move the keybinds from the upper-right corner into track details. The hint is now rendered in the song details editor and is shown only while that dialog is open for a song still in the library. It remains visible while the selected song is paused so K can be used to resume it. The keyboard behavior itself is unchanged.
 
+## 2026-12-08 — Start playback from a queue position
+
+### Context
+
+Christopher asked to play a chosen song from the queue and continue from that song's queue position. The playlist queue already had a per-track play control, while the song details queue only selected a track for editing.
+
+### Decisions
+
+- Add an explicit play button to every track in the song details queue, preserving the existing track-selection button for editing.
+- Start the clicked track and pass the remainder of the current queue, beginning at that index, as the playback sequence. Keep the originating playlist ID when the details queue came from a playlist so playback order changes remain associated with that playlist.
+- Keep the playlist dialog's existing per-song play behavior, which already starts from the clicked track and follows the playlist's current order.
+
+### Alternatives considered
+
+- **Make clicking a queue title both select and play:** not selected because title clicks currently select a track for viewing/editing details. A dedicated play button keeps those actions distinct.
+- **Always restart the entire queue at its first track:** not selected because the requested action should begin at the chosen track's queue position.
+
+### Tradeoffs / consequences
+
+- Playing from a song details queue advances through the remaining tracks in that queue; tracks before the selected position are skipped for that playback run.
+
+### Open questions
+
+- None for this change.
+
 ## 2026-11-19 — JKL Tunes proposal and content boundaries
 
 ### Context

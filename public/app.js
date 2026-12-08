@@ -47,6 +47,7 @@ const queueList = document.querySelector("#queue-list");
 const queueCount = document.querySelector("#queue-count");
 let activeDetailSongId = null;
 let activeQueueSongIds = [];
+let activeQueuePlaylistId = null;
 
 function applyTheme(theme, save = true) {
   document.documentElement.dataset.theme = theme;
@@ -736,6 +737,7 @@ function openSongDetails(song, playlistId = null) {
     ? playlistId
     : song.playlistIds.includes(selectedPlaylistId) ? selectedPlaylistId : song.playlistIds[0];
   const queuePlaylist = playlists.find((item) => item.id === queuePlaylistId);
+  activeQueuePlaylistId = queuePlaylist?.id ?? null;
   activeQueueSongIds = queuePlaylist ? [...queuePlaylist.order] : songs.map((item) => item.id);
   if (!activeQueueSongIds.includes(song.id)) activeQueueSongIds.unshift(song.id);
   activeDetailSongId = song.id;
@@ -768,6 +770,7 @@ function renderSongDetails() {
   queueCount.textContent = `${queueSongs.length} ${queueSongs.length === 1 ? "song" : "songs"}`;
   queueSongs.forEach((queueSong) => {
     const row = document.createElement("li");
+    row.className = "queue-row";
     const selectSong = document.createElement("button");
     selectSong.type = "button";
     selectSong.className = "queue-song";
@@ -778,7 +781,25 @@ function renderSongDetails() {
       detailFeedback.textContent = "Details are saved on this device as you type.";
       renderSongDetails();
     });
-    row.append(selectSong);
+
+    const playSong = document.createElement("button");
+    playSong.type = "button";
+    playSong.className = "queue-play playlist-track-play";
+    playSong.textContent = "▶";
+    playSong.setAttribute("aria-label", `Play ${queueSong.name} from this point in the queue`);
+    playSong.addEventListener("click", () => {
+      const queuePosition = activeQueueSongIds.indexOf(queueSong.id);
+      if (queuePosition < 0) return;
+      activeDetailSongId = queueSong.id;
+      renderSongDetails();
+      startPlayback(
+        queueSong.id,
+        activeQueuePlaylistId,
+        activeQueueSongIds.slice(queuePosition),
+      );
+    });
+
+    row.append(selectSong, playSong);
     queueList.append(row);
   });
 }
