@@ -527,6 +527,48 @@ function advancePlayback(songId) {
   }
 }
 
+function getKeyboardTargetSongId() {
+  if (songDialog.open && activeDetailSongId) return activeDetailSongId;
+  const focusedQueueRow = document.activeElement?.closest?.(".song-item, .playlist-queue-item");
+  if (focusedQueueRow?.dataset.songId) return focusedQueueRow.dataset.songId;
+  return activePlayback?.songId ?? null;
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+  const target = event.target;
+  if (target instanceof Element && (target.isContentEditable || target.closest("input, textarea, select"))) return;
+
+  const key = event.key.toLowerCase();
+  const seekByKey = { j: -10, l: 10, arrowleft: -5, arrowright: 5 };
+  if (key !== "k" && !Object.hasOwn(seekByKey, key)) return;
+
+  const songId = getKeyboardTargetSongId();
+  const song = songs.find((item) => item.id === songId);
+  const audio = song && Array.from(songList.querySelectorAll("audio.song-audio"))
+    .find((item) => item.closest(".song-item")?.dataset.songId === song.id);
+  if (!song || !audio) return;
+
+  if (key === "k") {
+    if (audio.paused) return;
+    audio.pause();
+    playbackStatus.textContent = `Paused ${song.name}.`;
+    event.preventDefault();
+    return;
+  }
+
+  try {
+    const seconds = seekByKey[key];
+    const duration = Number.isFinite(audio.duration) ? audio.duration : Infinity;
+    audio.currentTime = Math.max(0, Math.min(duration, audio.currentTime + seconds));
+    const direction = seconds < 0 ? "Rewound" : "Fast forwarded";
+    playbackStatus.textContent = `${direction} ${song.name} to ${Math.floor(audio.currentTime)} seconds.`;
+    event.preventDefault();
+  } catch {
+    playbackStatus.textContent = `Could not seek ${song.name} yet. Wait for the audio to load.`;
+  }
+});
+
 function renderSongs() {
   songList.replaceChildren();
   songEmpty.hidden = songs.length > 0;

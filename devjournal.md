@@ -443,6 +443,32 @@ Christopher asked for songs and playlists to remain available after the browser 
 - Should a future iteration provide export/import backup files for moving the local library?
 - If cross-device sync becomes necessary, which free storage option and access-control model meet the project's no-credit-card constraint?
 
+## 2026-12-07 — Keyboard playback shortcuts
+
+### Context
+
+Christopher asked for keyboard controls to seek and pause a selected song.
+
+### Decisions
+
+- Add J and L to seek backward and forward by 10 seconds, K to pause, and left/right arrows to seek by 5 seconds.
+- Apply shortcuts to the song shown in the song-details dialog, a focused library or playlist queue row, or the currently playing song in that order. Clamp seeking at the start and known end of the audio.
+- Ignore these keys while the user is typing into an input, textarea, select, or editable region, and when a modifier key is held. Show a short in-page hint.
+
+### Alternatives considered
+
+- **Make K toggle play/pause:** not selected because the request says K pauses; resuming remains available from the native audio controls.
+- **Apply keyboard commands to a fixed global player:** not selected because the app uses each track's native audio element and the user may have a different song selected in the details view.
+
+### Tradeoffs / consequences
+
+- Seeking can fail until browser audio metadata is loaded; in that case the app reports that the user should wait for the audio to load.
+- The shortcuts do not change the active playlist or start another song.
+
+### Open questions
+
+- None for this change.
+
 ## 2026-11-19 — JKL Tunes proposal and content boundaries
 
 ### Context
