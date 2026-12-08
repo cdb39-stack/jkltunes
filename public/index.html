@@ -45,7 +45,7 @@
             <div><p class="section-kicker">MADE FOR YOUR MOOD</p><h2 id="playlist-heading">Playlist<span class="title-period">.</span></h2></div>
             <button class="icon-button" id="add-playlist" type="button" aria-label="Create a playlist" title="Create a playlist">+</button>
           </div>
-          <p class="section-description">A place for every kind of listening.</p>
+          <p class="section-description">Click a playlist to open its cover and queue.</p>
           <div class="playlist-list" id="playlist-list" role="group" aria-label="Your playlists"></div>
           <div class="playlist-detail" id="playlist-detail" hidden>
             <div class="playlist-detail-header">
@@ -95,6 +95,31 @@
               <div class="queue-heading"><div><p class="section-kicker">UP NEXT</p><h3 id="queue-heading">Queue</h3></div><span class="queue-count" id="queue-count"></span></div>
               <ol class="queue-list" id="queue-list"></ol>
             </aside>
+          </div>
+        </div>
+      </dialog>
+      <dialog class="playlist-dialog" id="playlist-dialog" aria-labelledby="playlist-dialog-title">
+        <div class="playlist-dialog-shell">
+          <header class="dialog-header">
+            <div><p class="section-kicker">PLAYLIST</p><h2 id="playlist-dialog-title"></h2></div>
+            <button class="dialog-close" id="close-playlist-dialog" type="button" aria-label="Close playlist">×</button>
+          </header>
+          <div class="playlist-dialog-body">
+            <section class="playlist-cover-section" aria-label="Playlist cover art">
+              <label class="playlist-cover-drop" id="playlist-cover-drop" for="playlist-cover-file">
+                <input id="playlist-cover-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                <img id="playlist-cover-image" alt="" hidden>
+                <span class="playlist-cover-placeholder" id="playlist-cover-placeholder"><span aria-hidden="true">♫</span><strong>Add playlist cover</strong><small>Click or drop an image here</small></span>
+              </label>
+              <p class="cover-note">Cover art stays with this playlist in this browser session.</p>
+            </section>
+            <section class="playlist-queue-section" aria-labelledby="playlist-queue-heading">
+              <div class="queue-heading"><div><p class="section-kicker">PLAY ORDER</p><h3 id="playlist-queue-heading">Queue</h3></div><span class="queue-count" id="playlist-queue-count"></span></div>
+              <div class="playlist-dialog-actions"><button class="small-action" id="playlist-dialog-play" type="button">Play playlist</button><button class="small-action" id="playlist-dialog-shuffle" type="button">Shuffle queue</button><button class="small-action" id="playlist-dialog-restore" type="button">Original order</button><button class="small-action delete-playlist-button" id="playlist-dialog-delete" type="button">Delete playlist</button></div>
+              <ol class="playlist-queue-list" id="playlist-queue-list" aria-label="Songs in playlist queue"></ol>
+              <p class="queue-help">Drag songs to rearrange. Use the arrows for precise moves.</p>
+              <p class="playlist-queue-status" id="playlist-queue-status" role="status" aria-live="polite"></p>
+            </section>
           </div>
         </div>
       </dialog>

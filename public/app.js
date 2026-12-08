@@ -13,6 +13,20 @@ const shuffleButton = document.querySelector("#shuffle-playlist");
 const restoreButton = document.querySelector("#restore-order");
 const playPlaylistButton = document.querySelector("#play-playlist");
 const deletePlaylistButton = document.querySelector("#delete-playlist");
+const playlistDialog = document.querySelector("#playlist-dialog");
+const playlistDialogTitle = document.querySelector("#playlist-dialog-title");
+const closePlaylistDialogButton = document.querySelector("#close-playlist-dialog");
+const playlistCoverDrop = document.querySelector("#playlist-cover-drop");
+const playlistCoverInput = document.querySelector("#playlist-cover-file");
+const playlistCoverImage = document.querySelector("#playlist-cover-image");
+const playlistCoverPlaceholder = document.querySelector("#playlist-cover-placeholder");
+const playlistQueueList = document.querySelector("#playlist-queue-list");
+const playlistQueueCount = document.querySelector("#playlist-queue-count");
+const playlistQueueStatus = document.querySelector("#playlist-queue-status");
+const playlistDialogPlayButton = document.querySelector("#playlist-dialog-play");
+const playlistDialogShuffleButton = document.querySelector("#playlist-dialog-shuffle");
+const playlistDialogRestoreButton = document.querySelector("#playlist-dialog-restore");
+const playlistDialogDeleteButton = document.querySelector("#playlist-dialog-delete");
 const playbackStatus = document.querySelector("#playback-status");
 const addPlaylistButton = document.querySelector("#add-playlist");
 const themeToggle = document.querySelector("#theme-toggle");
@@ -63,6 +77,7 @@ const playlists = [
 const songs = [];
 let selectedPlaylistId = null;
 let activePlayback = null;
+let draggedPlaylistSongId = null;
 
 function setStatus(message, isError = false) {
   uploadStatus.textContent = message;
@@ -77,16 +92,28 @@ function renderPlaylists() {
     card.type = "button";
     card.className = "playlist-card";
     card.setAttribute("aria-pressed", String(playlist.id === selectedPlaylistId));
-    card.innerHTML = `<span class="playlist-art ${playlist.tone}" aria-hidden="true">${playlist.icon}</span>
+    card.innerHTML = `<span class="playlist-art ${playlist.tone}" aria-hidden="true"></span>
       <span><span class="playlist-name"></span><span class="playlist-count"></span></span>
       <span class="playlist-total" aria-hidden="true">♫</span>`;
+    const art = card.querySelector(".playlist-art");
+    if (playlist.coverUrl) {
+      const cover = document.createElement("img");
+      cover.src = playlist.coverUrl;
+      cover.alt = "";
+      art.append(cover);
+    } else {
+      art.textContent = playlist.icon;
+    }
     card.querySelector(".playlist-name").textContent = playlist.name;
     const count = playlist.order.length;
     card.querySelector(".playlist-count").textContent = `${count} ${count === 1 ? "track" : "tracks"}`;
     card.addEventListener("click", () => {
       selectedPlaylistId = playlist.id;
       playlistStatus.textContent = "Original order follows when tracks were added.";
+      playlistQueueStatus.textContent = "Drag a song to rearrange the queue.";
       renderPlaylists();
+      renderPlaylistDialog();
+      if (!playlistDialog.open) playlistDialog.showModal();
     });
     playlistList.append(card);
   });
@@ -153,36 +180,191 @@ function moveTrack(playlist, index, offset) {
   const nextIndex = index + offset;
   if (nextIndex < 0 || nextIndex >= playlist.order.length) return;
   [playlist.order[index], playlist.order[nextIndex]] = [playlist.order[nextIndex], playlist.order[index]];
+  syncPlaybackQueue(playlist);
   playlistStatus.textContent = "Playlist order updated. Original add order is saved.";
   renderPlaylistDetail();
+  renderPlaylistDialog();
 }
 
 function shufflePlaylist() {
   const playlist = playlists.find((item) => item.id === selectedPlaylistId);
-  if (!playlist || playlist.originalOrder.length < 2) {
+  if (!playlist || playlist.order.length < 2) {
     playlistStatus.textContent = "Add at least two songs to shuffle this playlist.";
+    playlistQueueStatus.textContent = playlistStatus.textContent;
     return;
   }
 
-  const shuffled = [...playlist.originalOrder];
+  const currentSongId = activePlayback && playlist.order.includes(activePlayback.songId)
+    ? activePlayback.songId : null;
+  const currentIndex = currentSongId ? playlist.order.indexOf(currentSongId) : -1;
+  const shuffled = playlist.order.filter((id) => id !== currentSongId);
   for (let i = shuffled.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-  if (shuffled.every((id, index) => id === playlist.order[index])) {
+  const priorOrderWithoutCurrent = playlist.order.filter((id) => id !== currentSongId);
+  if (shuffled.length > 1 && shuffled.every((id, index) => id === priorOrderWithoutCurrent[index])) {
     shuffled.push(shuffled.shift());
   }
+  if (currentSongId) shuffled.splice(currentIndex, 0, currentSongId);
   playlist.order = shuffled;
-  playlistStatus.textContent = "Shuffled for this view. Original add order is saved.";
+  syncPlaybackQueue(playlist);
+  playlistStatus.textContent = currentSongId
+    ? "Shuffled the queue. The playing song stayed in place."
+    : "Shuffled the queue. Original add order is saved.";
+  playlistQueueStatus.textContent = playlistStatus.textContent;
   renderPlaylistDetail();
+  renderPlaylistDialog();
 }
 
 function restoreOriginalOrder() {
   const playlist = playlists.find((item) => item.id === selectedPlaylistId);
   if (!playlist) return;
   playlist.order = [...playlist.originalOrder];
+  syncPlaybackQueue(playlist);
   playlistStatus.textContent = "Restored the original add order.";
+  playlistQueueStatus.textContent = playlistStatus.textContent;
   renderPlaylistDetail();
+  renderPlaylistDialog();
+}
+
+function syncPlaybackQueue(playlist) {
+  if (!activePlayback || activePlayback.playlistId !== playlist.id) return;
+  const currentQueueIndex = activePlayback.queueIds.indexOf(activePlayback.songId);
+  const alreadyPlayed = currentQueueIndex >= 0 ? activePlayback.queueIds.slice(0, currentQueueIndex) : [];
+  const playlistIndex = playlist.order.indexOf(activePlayback.songId);
+  const upcoming = playlistIndex >= 0 ? playlist.order.slice(playlistIndex) : [];
+  activePlayback.queueIds = [...alreadyPlayed, ...upcoming];
+}
+
+function updatePlaylistQueuePlaying(songId) {
+  playlistQueueList.querySelectorAll(".playlist-queue-item").forEach((row) => {
+    row.setAttribute("aria-current", String(row.dataset.songId === songId));
+  });
+}
+
+function savePlaylistQueueOrder(playlist, order) {
+  if (order.length !== playlist.order.length || new Set(order).size !== playlist.order.length) return;
+  playlist.order = order;
+  syncPlaybackQueue(playlist);
+  playlistStatus.textContent = "Queue order updated. Original add order is saved.";
+  playlistQueueStatus.textContent = playlistStatus.textContent;
+  renderPlaylistDetail();
+  renderPlaylistDialog();
+}
+
+function renderPlaylistDialog() {
+  const playlist = playlists.find((item) => item.id === selectedPlaylistId);
+  if (!playlist) return;
+  playlistDialogTitle.textContent = playlist.name;
+  playlistCoverImage.hidden = !playlist.coverUrl;
+  playlistCoverPlaceholder.hidden = Boolean(playlist.coverUrl);
+  if (playlist.coverUrl) {
+    playlistCoverImage.src = playlist.coverUrl;
+    playlistCoverImage.alt = `Cover art for ${playlist.name}`;
+  } else {
+    playlistCoverImage.removeAttribute("src");
+    playlistCoverImage.alt = "";
+  }
+
+  playlistQueueList.replaceChildren();
+  playlistQueueCount.textContent = `${playlist.order.length} ${playlist.order.length === 1 ? "song" : "songs"}`;
+  if (playlist.order.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "playlist-queue-empty";
+    empty.textContent = "This playlist has no songs yet.";
+    playlistQueueList.append(empty);
+    return;
+  }
+
+  playlist.order.forEach((songId, index) => {
+    const song = songs.find((item) => item.id === songId);
+    if (!song) return;
+    const row = document.createElement("li");
+    row.className = "playlist-queue-item";
+    row.dataset.songId = song.id;
+    row.draggable = true;
+    row.setAttribute("aria-current", String(activePlayback?.songId === song.id));
+
+    const grip = document.createElement("span");
+    grip.className = "queue-drag-grip";
+    grip.textContent = "⠿";
+    grip.setAttribute("aria-hidden", "true");
+
+    const title = document.createElement("span");
+    title.className = "playlist-queue-title";
+    title.textContent = song.name;
+
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "playlist-track-play";
+    play.textContent = "▶";
+    play.setAttribute("aria-label", `Play ${song.name}`);
+    play.addEventListener("click", () => startPlayback(song.id, playlist.id));
+
+    const up = document.createElement("button");
+    up.type = "button";
+    up.className = "track-move";
+    up.textContent = "↑";
+    up.disabled = index === 0;
+    up.setAttribute("aria-label", `Move ${song.name} up`);
+    up.addEventListener("click", () => movePlaylistQueueItem(playlist, song.id, -1));
+
+    const down = document.createElement("button");
+    down.type = "button";
+    down.className = "track-move";
+    down.textContent = "↓";
+    down.disabled = index === playlist.order.length - 1;
+    down.setAttribute("aria-label", `Move ${song.name} down`);
+    down.addEventListener("click", () => movePlaylistQueueItem(playlist, song.id, 1));
+
+    row.append(grip, title, play, up, down);
+    row.addEventListener("dragstart", (event) => {
+      draggedPlaylistSongId = song.id;
+      row.classList.add("is-dragging");
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", song.id);
+    });
+    row.addEventListener("dragend", () => {
+      row.classList.remove("is-dragging");
+      if (draggedPlaylistSongId) {
+        draggedPlaylistSongId = null;
+        renderPlaylistDialog();
+      }
+    });
+    playlistQueueList.append(row);
+  });
+}
+
+function movePlaylistQueueItem(playlist, songId, offset) {
+  const index = playlist.order.indexOf(songId);
+  const nextIndex = index + offset;
+  if (index < 0 || nextIndex < 0 || nextIndex >= playlist.order.length) return;
+  const order = [...playlist.order];
+  [order[index], order[nextIndex]] = [order[nextIndex], order[index]];
+  savePlaylistQueueOrder(playlist, order);
+}
+
+function setPlaylistCover(file) {
+  if (!file) return;
+  const supportedType = ["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type);
+  const supportedName = /\.(png|jpe?g|webp|gif)$/i.test(file.name);
+  if (!supportedType && !supportedName) {
+    playlistQueueStatus.textContent = "Choose a PNG, JPG, WebP, or GIF image for the playlist cover.";
+    return;
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    playlistQueueStatus.textContent = "Choose a playlist cover smaller than 8 MB.";
+    return;
+  }
+  const playlist = playlists.find((item) => item.id === selectedPlaylistId);
+  if (!playlist) return;
+  if (playlist.coverUrl) URL.revokeObjectURL(playlist.coverUrl);
+  playlist.coverUrl = URL.createObjectURL(file);
+  playlistQueueStatus.textContent = "Playlist cover updated for this browser session.";
+  renderPlaylists();
+  renderPlaylistDialog();
+  playlistCoverInput.value = "";
 }
 
 function formatSize(bytes) {
@@ -204,7 +386,15 @@ function deletePlaylist(playlistId) {
   const playlistIndex = playlists.findIndex((item) => item.id === playlistId);
   if (playlistIndex < 0) return;
   const playlist = playlists[playlistIndex];
-  if (!window.confirm(`Delete the playlist “${playlist.name}”? The songs will stay in your library.`)) return;
+  const dialogWasOpen = playlistDialog.open;
+  if (dialogWasOpen) playlistDialog.close();
+  if (!window.confirm(`Delete the playlist “${playlist.name}”? The songs will stay in your library.`)) {
+    if (dialogWasOpen) {
+      renderPlaylistDialog();
+      playlistDialog.showModal();
+    }
+    return;
+  }
 
   if (activePlayback?.playlistId === playlist.id) {
     const activeAudio = Array.from(songList.querySelectorAll("audio.song-audio"))
@@ -213,13 +403,16 @@ function deletePlaylist(playlistId) {
     if (activeAudio?.readyState > 0) activeAudio.currentTime = 0;
     activePlayback = null;
     playbackStatus.textContent = `Stopped playback because ${playlist.name} was deleted.`;
+    updatePlaylistQueuePlaying(null);
   }
 
   songs.forEach((song) => {
     song.playlistIds = song.playlistIds.filter((id) => id !== playlist.id);
   });
+  if (playlist.coverUrl) URL.revokeObjectURL(playlist.coverUrl);
   playlists.splice(playlistIndex, 1);
   selectedPlaylistId = null;
+  if (playlistDialog.open) playlistDialog.close();
   renderSongs();
   renderPlaylists();
 }
@@ -243,6 +436,7 @@ async function startPlayback(songId, playlistId = null, queueIds = null) {
   audio.pause();
   if (audio.readyState > 0) audio.currentTime = 0;
   activePlayback = { songId, playlistId: playlist?.id ?? null, queueIds: playbackQueue };
+  updatePlaylistQueuePlaying(songId);
   playbackStatus.textContent = `Playing ${song.name}.`;
   try {
     await audio.play();
@@ -264,6 +458,7 @@ function advancePlayback(songId) {
     startPlayback(nextSongId, playback.playlistId, playback.queueIds);
   } else {
     activePlayback = null;
+    updatePlaylistQueuePlaying(null);
     playbackStatus.textContent = "Playback finished.";
   }
 }
@@ -302,6 +497,7 @@ function renderSongs() {
       if (!activePlayback || activePlayback.songId !== song.id) {
         activePlayback = { songId: song.id, playlistId: null, queueIds: [song.id] };
       }
+      updatePlaylistQueuePlaying(song.id);
       playbackStatus.textContent = `Playing ${song.name}.`;
     });
     audio.addEventListener("ended", () => advancePlayback(song.id));
@@ -351,6 +547,7 @@ function renderSongs() {
       if (activePlayback?.songId === song.id) {
         audio.pause();
         activePlayback = null;
+        updatePlaylistQueuePlaying(null);
         playbackStatus.textContent = "The playing song was removed.";
       } else if (activePlayback) {
         activePlayback.queueIds = activePlayback.queueIds.filter((id) => id !== song.id);
@@ -501,6 +698,50 @@ coverDrop.addEventListener("drop", (event) => {
   coverDrop.classList.remove("is-dragging");
   setSongCover(event.dataTransfer.files[0]);
 });
+playlistCoverInput.addEventListener("change", () => setPlaylistCover(playlistCoverInput.files[0]));
+playlistCoverDrop.addEventListener("dragover", (event) => {
+  event.preventDefault();
+  playlistCoverDrop.classList.add("is-dragging");
+});
+playlistCoverDrop.addEventListener("dragleave", (event) => {
+  if (!playlistCoverDrop.contains(event.relatedTarget)) playlistCoverDrop.classList.remove("is-dragging");
+});
+playlistCoverDrop.addEventListener("drop", (event) => {
+  event.preventDefault();
+  playlistCoverDrop.classList.remove("is-dragging");
+  setPlaylistCover(event.dataTransfer.files[0]);
+});
+playlistQueueList.addEventListener("dragover", (event) => {
+  event.preventDefault();
+  const target = event.target.closest(".playlist-queue-item");
+  const dragged = Array.from(playlistQueueList.children)
+    .find((row) => row.dataset.songId === draggedPlaylistSongId);
+  if (!target || !dragged || target === dragged) return;
+  const rect = target.getBoundingClientRect();
+  playlistQueueList.insertBefore(dragged, event.clientY < rect.top + rect.height / 2 ? target : target.nextSibling);
+});
+playlistQueueList.addEventListener("drop", (event) => {
+  event.preventDefault();
+  const playlist = playlists.find((item) => item.id === selectedPlaylistId);
+  if (!playlist) return;
+  const order = Array.from(playlistQueueList.querySelectorAll(".playlist-queue-item"))
+    .map((row) => row.dataset.songId);
+  draggedPlaylistSongId = null;
+  savePlaylistQueueOrder(playlist, order);
+});
+playlistQueueList.addEventListener("dragend", () => {
+  if (!draggedPlaylistSongId) return;
+  draggedPlaylistSongId = null;
+  renderPlaylistDialog();
+});
+closePlaylistDialogButton.addEventListener("click", () => playlistDialog.close());
+playlistDialog.addEventListener("click", (event) => {
+  if (event.target === playlistDialog) playlistDialog.close();
+});
+playlistDialogPlayButton.addEventListener("click", () => playPlaylist(selectedPlaylistId));
+playlistDialogShuffleButton.addEventListener("click", shufflePlaylist);
+playlistDialogRestoreButton.addEventListener("click", restoreOriginalOrder);
+playlistDialogDeleteButton.addEventListener("click", () => deletePlaylist(selectedPlaylistId));
 closeSongDialog.addEventListener("click", () => songDialog.close());
 songDialog.addEventListener("click", (event) => {
   if (event.target === songDialog) songDialog.close();

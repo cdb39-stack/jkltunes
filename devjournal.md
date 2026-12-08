@@ -367,6 +367,38 @@ Christopher requested the ability to delete a playlist.
 
 - Should deleted playlists be recoverable once playlist persistence is implemented?
 
+## 2026-12-07 — Playlist dialog, cover, and queue editing
+
+### Context
+
+Christopher requested that clicking a playlist open its cover and complete queue, support queue shuffling that leaves the playing track unchanged, allow drag reordering, and associate uploaded artwork with that playlist until it is changed or the playlist is deleted.
+
+### Decisions
+
+- Make playlist cards open a dedicated dialog containing playlist cover art and all queue tracks in active order.
+- Store `coverUrl` on the playlist object. The dialog accepts PNG, JPEG, WebP, or GIF by picker or drag and drop, with an 8 MB limit. Replacing artwork revokes the old temporary object URL; deleting a playlist revokes its cover URL.
+- Shuffle the active queue order while keeping any currently active track in its existing queue position. Never mutate the original add order; the Original order control restores it.
+- Support native drag-and-drop queue sorting and keep up/down buttons as a keyboard and touch friendly alternative.
+- Keep a queue row's Play button connected to playlist playback and sync queue edits to the remaining active playlist playback order.
+- Retain the existing inline playlist controls when the dialog is closed. The dialog adds a focused cover-and-queue view without removing those controls.
+- Keep playlist cover data in browser memory for this prototype. It remains associated with the playlist while the page session exists and is released if changed or the playlist is deleted.
+
+### Alternatives considered
+
+- **Make the playlist dialog the only place for all playlist controls:** not selected because the existing inline panel already supports play, delete, and order actions; the dialog specializes in cover and queue management.
+- **Shuffle the whole queue including the playing song:** not selected because the user asked for the playing song to stay fixed.
+- **Use drag-only queue editing:** not selected because keyboard and touch users need explicit reorder controls too.
+
+### Tradeoffs / consequences
+
+- Drag-and-drop updates the active playlist order and future playback queue; the original add order remains available to restore.
+- Playlist cover art, like songs and metadata, is temporary in this static browser-session prototype and is not persisted across a refresh.
+
+### Open questions
+
+- Should playlist covers and queue edits persist once storage is implemented?
+- Should the cover be available as an editable image in the playlist cards while using persistent storage?
+
 ## Journal entry template
 
 ### YYYY-MM-DD — Short decision title
