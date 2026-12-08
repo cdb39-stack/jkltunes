@@ -538,8 +538,8 @@ function getKeyboardTargetSongId() {
 }
 
 function updateKeyboardShortcutVisibility() {
-  const selectedSongId = getKeyboardTargetSongId();
-  keyboardShortcuts.hidden = !songs.some((song) => song.id === selectedSongId);
+  keyboardShortcuts.hidden = !songDialog.open
+    || !songs.some((song) => song.id === activeDetailSongId);
 }
 
 document.addEventListener("focusin", updateKeyboardShortcutVisibility);
@@ -875,6 +875,7 @@ playlistDialogShuffleButton.addEventListener("click", shufflePlaylist);
 playlistDialogRestoreButton.addEventListener("click", restoreOriginalOrder);
 playlistDialogDeleteButton.addEventListener("click", () => deletePlaylist(selectedPlaylistId));
 closeSongDialog.addEventListener("click", () => songDialog.close());
+songDialog.addEventListener("close", updateKeyboardShortcutVisibility);
 songDialog.addEventListener("click", (event) => {
   if (event.target === songDialog) songDialog.close();
 });

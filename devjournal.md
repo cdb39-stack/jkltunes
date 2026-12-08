@@ -481,6 +481,10 @@ Christopher asked to move the keyboard hint out of the playlist section. Place i
 
 Christopher asked to make the hint easier to read. Increase its font from 9px to 12px, use the normal muted text color instead of the faintest text color, and allow a wider header area so the larger labels wrap less often.
 
+### Follow-up — Place the hint inside track details
+
+Christopher asked to move the keybinds from the upper-right corner into track details. The hint is now rendered in the song details editor and is shown only while that dialog is open for a song still in the library. It remains visible while the selected song is paused so K can be used to resume it. The keyboard behavior itself is unchanged.
+
 ## 2026-11-19 — JKL Tunes proposal and content boundaries
 
 ### Context

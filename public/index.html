@@ -26,7 +26,6 @@
           </label>
           <span>Dark</span>
         </div>
-        <p class="keyboard-shortcuts" id="keyboard-shortcuts" aria-label="Song keyboard shortcuts" hidden>J / L ±10s · K pause / resume · ← / → ±5s</p>
       </header>
 
       <main class="dashboard" aria-label="Music library dashboard">
@@ -90,6 +89,7 @@
                 <label for="song-artist">Artist<input id="song-artist" type="text" maxlength="120" placeholder="Artist name"></label>
                 <label for="song-year">Year made<input id="song-year" type="number" min="1000" max="9999" step="1" placeholder="e.g. 2024"></label>
               </div>
+              <p class="keyboard-shortcuts" id="keyboard-shortcuts" aria-label="Song keyboard shortcuts" hidden>J / L seek 10 seconds · K pause / resume · ← / → seek 5 seconds</p>
               <p class="detail-feedback" id="detail-feedback" role="status" aria-live="polite"></p>
             </section>
             <aside class="queue-panel" aria-labelledby="queue-heading">
