@@ -550,9 +550,16 @@ document.addEventListener("keydown", (event) => {
   if (!song || !audio) return;
 
   if (key === "k") {
-    if (audio.paused) return;
-    audio.pause();
-    playbackStatus.textContent = `Paused ${song.name}.`;
+    if (audio.paused) {
+      audio.play().then(() => {
+        playbackStatus.textContent = `Playing ${song.name}.`;
+      }).catch(() => {
+        playbackStatus.textContent = `Could not resume ${song.name}. Check that the audio is available.`;
+      });
+    } else {
+      audio.pause();
+      playbackStatus.textContent = `Paused ${song.name}.`;
+    }
     event.preventDefault();
     return;
   }

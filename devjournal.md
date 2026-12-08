@@ -469,6 +469,10 @@ Christopher asked for keyboard controls to seek and pause a selected song.
 
 - None for this change.
 
+### Follow-up — K toggles pause and resume
+
+Christopher clarified that K should also resume the selected song. K now pauses active playback or calls `play()` for a paused selected song; a rejected playback request reports an error in the playback status. The page hint and README describe this as toggle pause/resume. This keeps the single K shortcut useful for both states while preserving the J/L and arrow seek behavior.
+
 ## 2026-11-19 — JKL Tunes proposal and content boundaries
 
 ### Context
