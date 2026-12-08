@@ -4,11 +4,13 @@ JKL Tunes is a personal music library prototype for organizing and playing music
 
 ## Current homepage preview
 
-Open `public/index.html` in a modern browser. The page includes the library, playlists, and an MP3 drag-and-drop/file picker. Click a playlist to see its cover and queue, drag or move tracks to reorder, shuffle while keeping the playing track in place, and play the queue. Play a playlist from its first track or start a specific playlist song; playback advances in playlist order and only one song plays at a time. Click a song title to view its details, add a cover image, and edit its album, artist, and year. Tracks, covers, and details stay in the current browser session; they are not yet uploaded to or saved by a server.
+Run the static site locally with `python -m http.server 8000 --directory public`, then open `http://localhost:8000` in a modern browser. The page includes the library, playlists, and an MP3 drag-and-drop/file picker. Click a playlist to see its cover and queue, drag or move tracks to reorder, shuffle while keeping the playing track in place, and play the queue. Play a playlist from its first track or start a specific playlist song; playback advances in playlist order and only one song plays at a time. Click a song title to view its details, add a cover image, and edit its album, artist, and year.
+
+The app saves songs, cover images, metadata, playlists, and queue order in IndexedDB on the user's device. The saved library is available after closing and reopening the site in the same browser profile at the same origin (for example, the same deployed Vercel address). It is local to that browser and device; it does not sync across browsers or devices, and clearing site data removes it. Audio is not uploaded to a server.
 
 ## Project status
 
-This is a front-end prototype. The Express server, persistent music storage, and public deployment are not implemented yet. Vercel Functions have a 4.5 MB request/response payload cap, so a hosted version needs a direct-to-storage design for typical audio files.
+This is a front-end prototype. The Express server and cross-device hosted music storage are not implemented yet. Vercel Functions have a 4.5 MB request/response payload cap, so a hosted library shared across devices would need a direct-to-storage design for typical audio files.
 
 - **Group members:** Christopher Bennett (confirm whether there are additional members)
 - **Deployed URL:** Not deployed yet; the repository is prepared for a Vercel static deployment.

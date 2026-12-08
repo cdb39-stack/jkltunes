@@ -413,6 +413,36 @@ Christopher requested that clicking a playlist open its cover and complete queue
 
 **Open questions:** What still needs an answer?
 
+## 2026-12-07 — Persist the library on the user's device
+
+### Context
+
+Christopher asked for songs and playlists to remain available after the browser session ends. The current preview used in-memory arrays and temporary object URLs, so tracks and cover images disappeared on reload. The app is currently static and has no server-side storage or user accounts.
+
+### Decisions
+
+- Store the library snapshot in IndexedDB in the browser. Store audio and image `Blob`/`File` objects alongside song details, playlist membership, active and original queue order, and playlist metadata. Recreate object URLs from saved blobs each time the app loads; object URLs themselves are temporary and must never be persisted.
+- Save changes after adding/removing songs, editing song details or covers, changing playlist membership, editing queue order, and creating/deleting playlists. Request persistent browser storage where the browser supports it, while handling denial or quota errors in the UI.
+- Make the local-only boundary explicit: data is tied to the same browser profile and site origin, is not available on other devices, and can be removed when the user clears site data. Do not upload the user's music to a server.
+- Serve the local static app over HTTP during development so it uses a stable origin and IndexedDB behaves consistently.
+
+### Alternatives considered
+
+- **Save serialized metadata to `localStorage`:** not selected because it cannot store full audio files efficiently and has small quotas.
+- **Upload files to Vercel or write them from a Function:** not selected because the current deployment is static, Vercel Function payloads are limited, and function disk writes are not persistent.
+- **Use cloud object storage:** deferred because it needs a backend or direct-upload setup, introduces account/access and quota questions, and the project instructions require confirming a free plan with no credit card first.
+
+### Tradeoffs / consequences
+
+- The library now persists across browser restarts on one device without a backend or subscription. The browser controls available capacity; a large library can hit quota, and the app reports save failures rather than claiming data was saved.
+- Data is not a cloud backup. A browser profile reset, site-data deletion, or storage eviction can remove it. The browser's persistent-storage request may be denied.
+- A future cross-device library still needs an approved hosted persistence design and likely authentication. Vercel static hosting alone cannot provide this.
+
+### Open questions
+
+- Should a future iteration provide export/import backup files for moving the local library?
+- If cross-device sync becomes necessary, which free storage option and access-control model meet the project's no-credit-card constraint?
+
 ## 2026-11-19 — JKL Tunes proposal and content boundaries
 
 ### Context

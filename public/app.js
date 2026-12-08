@@ -69,15 +69,72 @@ try {
 
 themeToggle.addEventListener("change", () => applyTheme(themeToggle.checked ? "dark" : "light"));
 
-const playlists = [
+const defaultPlaylists = [
   { id: "favorites", name: "Favorites", icon: "♥", tone: "rose", originalOrder: [], order: [] },
   { id: "late-night", name: "Late Night", icon: "☾", tone: "violet", originalOrder: [], order: [] },
   { id: "good-energy", name: "Good Energy", icon: "✳", tone: "teal", originalOrder: [], order: [] },
 ];
-const songs = [];
+let playlists = [];
+let songs = [];
 let selectedPlaylistId = null;
 let activePlayback = null;
 let draggedPlaylistSongId = null;
+
+const libraryDatabase = new Promise((resolve, reject) => {
+  if (!("indexedDB" in window)) {
+    reject(new Error("This browser does not support local music storage."));
+    return;
+  }
+  const request = indexedDB.open("jkl-tunes-library", 1);
+  request.onupgradeneeded = () => request.result.createObjectStore("library");
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error || new Error("Could not open local music storage."));
+});
+let saveChain = Promise.resolve();
+
+async function loadLibraryState() {
+  const database = await libraryDatabase;
+  const state = await new Promise((resolve, reject) => {
+    const transaction = database.transaction("library", "readonly");
+    const request = transaction.objectStore("library").get("state");
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error || new Error("Could not read the saved library."));
+  });
+  if (!state) {
+    playlists = defaultPlaylists.map((playlist) => ({ ...playlist }));
+    songs = [];
+    return;
+  }
+  playlists = state.playlists.map((playlist) => ({
+    ...playlist,
+    coverUrl: playlist.coverBlob ? URL.createObjectURL(playlist.coverBlob) : null,
+  }));
+  songs = state.songs.map((song) => ({
+    ...song,
+    url: URL.createObjectURL(song.file),
+    coverUrl: song.coverBlob ? URL.createObjectURL(song.coverBlob) : null,
+  }));
+}
+
+function saveLibraryState() {
+  const snapshot = {
+    playlists: playlists.map(({ coverUrl, ...playlist }) => ({ ...playlist, coverBlob: playlist.coverBlob || null })),
+    songs: songs.map(({ url, coverUrl, ...song }) => ({ ...song, coverBlob: song.coverBlob || null })),
+  };
+  saveChain = saveChain.then(async () => {
+    const database = await libraryDatabase;
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction("library", "readwrite");
+      transaction.objectStore("library").put(snapshot, "state");
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error("Could not save the library."));
+      transaction.onabort = () => reject(transaction.error || new Error("Saving the library was interrupted."));
+    });
+  }).catch((error) => {
+    setStatus(`Could not save changes on this device: ${error.message}`, true);
+  });
+  return saveChain;
+}
 
 function setStatus(message, isError = false) {
   uploadStatus.textContent = message;
@@ -184,6 +241,7 @@ function moveTrack(playlist, index, offset) {
   playlistStatus.textContent = "Playlist order updated. Original add order is saved.";
   renderPlaylistDetail();
   renderPlaylistDialog();
+  saveLibraryState();
 }
 
 function shufflePlaylist() {
@@ -215,6 +273,7 @@ function shufflePlaylist() {
   playlistQueueStatus.textContent = playlistStatus.textContent;
   renderPlaylistDetail();
   renderPlaylistDialog();
+  saveLibraryState();
 }
 
 function restoreOriginalOrder() {
@@ -226,6 +285,7 @@ function restoreOriginalOrder() {
   playlistQueueStatus.textContent = playlistStatus.textContent;
   renderPlaylistDetail();
   renderPlaylistDialog();
+  saveLibraryState();
 }
 
 function syncPlaybackQueue(playlist) {
@@ -251,6 +311,7 @@ function savePlaylistQueueOrder(playlist, order) {
   playlistQueueStatus.textContent = playlistStatus.textContent;
   renderPlaylistDetail();
   renderPlaylistDialog();
+  saveLibraryState();
 }
 
 function renderPlaylistDialog() {
@@ -361,9 +422,11 @@ function setPlaylistCover(file) {
   if (!playlist) return;
   if (playlist.coverUrl) URL.revokeObjectURL(playlist.coverUrl);
   playlist.coverUrl = URL.createObjectURL(file);
-  playlistQueueStatus.textContent = "Playlist cover updated for this browser session.";
+  playlist.coverBlob = file;
+  playlistQueueStatus.textContent = "Playlist cover saved on this device.";
   renderPlaylists();
   renderPlaylistDialog();
+  saveLibraryState();
   playlistCoverInput.value = "";
 }
 
@@ -415,6 +478,7 @@ function deletePlaylist(playlistId) {
   if (playlistDialog.open) playlistDialog.close();
   renderSongs();
   renderPlaylists();
+  saveLibraryState();
 }
 
 async function startPlayback(songId, playlistId = null, queueIds = null) {
@@ -561,7 +625,8 @@ function renderSongs() {
       });
       renderSongs();
       renderPlaylists();
-      setStatus("Removed from this browser session.");
+      saveLibraryState();
+      setStatus("Removed from this device.");
     });
     songList.append(item);
   });
@@ -587,6 +652,7 @@ function toggleSongPlaylist(song, playlistId) {
 
   renderSongs();
   renderPlaylists();
+  saveLibraryState();
   const updatedItem = Array.from(songList.querySelectorAll(".song-item")).find((item) => item.dataset.songId === song.id);
   if (updatedItem) {
     const updatedMenu = updatedItem.querySelector(".song-playlist-menu");
@@ -611,7 +677,7 @@ function openSongDetails(song, playlistId = null) {
   activeQueueSongIds = queuePlaylist ? [...queuePlaylist.order] : songs.map((item) => item.id);
   if (!activeQueueSongIds.includes(song.id)) activeQueueSongIds.unshift(song.id);
   activeDetailSongId = song.id;
-  detailFeedback.textContent = "Details are saved in this browser session as you type.";
+  detailFeedback.textContent = "Details are saved on this device as you type.";
   renderSongDetails();
   if (!songDialog.open) songDialog.showModal();
 }
@@ -646,7 +712,7 @@ function renderSongDetails() {
     selectSong.textContent = queueSong.name;
     selectSong.addEventListener("click", () => {
       activeDetailSongId = queueSong.id;
-      detailFeedback.textContent = "Details are saved in this browser session as you type.";
+      detailFeedback.textContent = "Details are saved on this device as you type.";
       renderSongDetails();
     });
     row.append(selectSong);
@@ -658,6 +724,7 @@ function updateSongMetadata(field, value) {
   const song = songs.find((item) => item.id === activeDetailSongId);
   if (!song) return;
   song[field] = value;
+  saveLibraryState();
 }
 
 function setSongCover(file) {
@@ -676,9 +743,11 @@ function setSongCover(file) {
   if (!song) return;
   if (song.coverUrl) URL.revokeObjectURL(song.coverUrl);
   song.coverUrl = URL.createObjectURL(file);
-  detailFeedback.textContent = "Album cover updated for this browser session.";
+  song.coverBlob = file;
+  detailFeedback.textContent = "Album cover saved on this device.";
   renderSongDetails();
   renderSongs();
+  saveLibraryState();
   coverFileInput.value = "";
 }
 
@@ -772,6 +841,7 @@ function addFiles(fileList) {
 
   renderSongs();
   renderPlaylists();
+  saveLibraryState();
   setStatus(`${files.length} ${files.length === 1 ? "MP3 added" : "MP3s added"}. Use Playlists on a song to organize it.`);
   input.value = "";
 }
@@ -798,6 +868,7 @@ addPlaylistButton.addEventListener("click", () => {
   selectedPlaylistId = id;
   renderPlaylists();
   renderSongs();
+  saveLibraryState();
   setStatus(`Playlist “${name.trim()}” created. Use Playlists on a song to add it.`);
 });
 
@@ -805,5 +876,20 @@ shuffleButton.addEventListener("click", shufflePlaylist);
 restoreButton.addEventListener("click", restoreOriginalOrder);
 playPlaylistButton.addEventListener("click", () => playPlaylist(selectedPlaylistId));
 deletePlaylistButton.addEventListener("click", () => deletePlaylist(selectedPlaylistId));
-renderPlaylists();
-renderSongs();
+(async () => {
+  try {
+    await loadLibraryState();
+    if (navigator.storage?.persist) await navigator.storage.persist();
+    renderPlaylists();
+    renderSongs();
+    setStatus(songs.length
+      ? `Loaded ${songs.length} saved ${songs.length === 1 ? "song" : "songs"} from this device.`
+      : "Your library is ready. Songs and playlists are saved on this device.");
+  } catch (error) {
+    playlists = defaultPlaylists.map((playlist) => ({ ...playlist }));
+    songs = [];
+    renderPlaylists();
+    renderSongs();
+    setStatus(`Local storage could not be opened: ${error.message}. Your changes may not persist.`, true);
+  }
+})();
