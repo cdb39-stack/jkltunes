@@ -271,23 +271,27 @@ function shufflePlaylist() {
     return;
   }
 
-  const currentSongId = activePlayback && playlist.order.includes(activePlayback.songId)
+  const currentSongId = activePlayback?.playlistId === playlist.id && playlist.order.includes(activePlayback.songId)
     ? activePlayback.songId : null;
   const currentIndex = currentSongId ? playlist.order.indexOf(currentSongId) : -1;
-  const shuffled = playlist.order.filter((id) => id !== currentSongId);
+  const shuffled = [...playlist.order];
   for (let i = shuffled.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-  const priorOrderWithoutCurrent = playlist.order.filter((id) => id !== currentSongId);
-  if (shuffled.length > 1 && shuffled.every((id, index) => id === priorOrderWithoutCurrent[index])) {
+  if (shuffled.every((id, index) => id === playlist.order[index])) {
     shuffled.push(shuffled.shift());
   }
-  if (currentSongId) shuffled.splice(currentIndex, 0, currentSongId);
+  if (currentSongId && shuffled.indexOf(currentSongId) === currentIndex) {
+    const nextIndex = (currentIndex + 1) % shuffled.length;
+    [shuffled[currentIndex], shuffled[nextIndex]] = [shuffled[nextIndex], shuffled[currentIndex]];
+  }
   playlist.order = shuffled;
-  syncPlaybackQueue(playlist);
+  if (activePlayback?.playlistId === playlist.id && currentSongId) {
+    activePlayback.queueIds = shuffled.slice(shuffled.indexOf(currentSongId));
+  }
   playlistStatus.textContent = currentSongId
-    ? "Shuffled the queue. The playing song stayed in place."
+    ? "Shuffled the queue. The playing song moved to a new position and will continue from there."
     : "Shuffled the queue. Original add order is saved.";
   playlistQueueStatus.textContent = playlistStatus.textContent;
   renderPlaylistDetail();

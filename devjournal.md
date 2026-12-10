@@ -485,6 +485,32 @@ Christopher asked to make the hint easier to read. Increase its font from 9px to
 
 Christopher asked to move the keybinds from the upper-right corner into track details. The hint is now rendered in the song details editor and is shown only while that dialog is open for a song still in the library. It remains visible while the selected song is paused so K can be used to resume it. The keyboard behavior itself is unchanged.
 
+## 2026-12-10 — Shuffle the currently playing song's position
+
+### Context
+
+Christopher asked for playlist shuffle to randomize the currently playing song's queue position too. The previous shuffle kept that track pinned in its slot, which made the displayed queue only partly shuffled.
+
+### Decisions
+
+- Shuffle every track in the playlist, including the track currently playing from that playlist. If randomness leaves the current track in the same position, swap it with the next position to ensure it moves.
+- Do not stop or restart the current audio. When the active playback belongs to the shuffled playlist, reset its remaining playback sequence to the shuffled order starting at the playing track's new position.
+- Preserve the original add order for the Restore original order action.
+
+### Alternatives considered
+
+- **Keep the current track pinned:** not selected after Christopher requested that its position be shuffled too.
+- **Restart playback at the first shuffled track:** not selected because the request was to move the playing song in the queue while it plays.
+- **Retain already-played tracks before the current track in the active playback sequence:** not selected because this could replay tracks after the queue is shuffled; playback instead continues forward from the current track's new position.
+
+### Tradeoffs / consequences
+
+- Tracks that shuffle ahead of the current song are earlier in the displayed queue but are skipped for the current playback run. They can be played manually or on a later run.
+
+### Open questions
+
+- None for this change.
+
 ## 2026-12-10 — Play playlists directly from playlist cards
 
 ### Context
