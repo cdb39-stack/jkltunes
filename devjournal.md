@@ -485,6 +485,31 @@ Christopher asked to make the hint easier to read. Increase its font from 9px to
 
 Christopher asked to move the keybinds from the upper-right corner into track details. The hint is now rendered in the song details editor and is shown only while that dialog is open for a song still in the library. It remains visible while the selected song is paused so K can be used to resume it. The keyboard behavior itself is unchanged.
 
+## 2026-12-10 — Play playlists directly from playlist cards
+
+### Context
+
+Christopher asked for a playlist play button that starts playback from the playlist's first song. The existing playlist detail view and playlist dialog already had Play playlist controls, but the playlist card itself only opened the playlist.
+
+### Decisions
+
+- Add a visible Play button to each playlist card so playback can start without opening the playlist view.
+- Reuse `playPlaylist`, which starts the first song in the playlist's current queue order and continues through that order. Select that playlist in the interface when its Play button is used.
+- Convert the card wrapper from a button into a labeled group containing separate select/open and Play buttons, avoiding invalid nested buttons and keeping each action independently keyboard accessible.
+
+### Alternatives considered
+
+- **Make clicking anywhere on a playlist card start playback:** not selected because the established card action opens the playlist cover and queue. A dedicated Play button preserves that behavior.
+- **Add another playlist playback implementation:** not selected because the existing `playPlaylist` function already implements first-track playback and queue continuation.
+
+### Tradeoffs / consequences
+
+- The card now has two clear actions. Empty playlists still show a Play button, which reports that songs must be added before playback.
+
+### Open questions
+
+- None for this change.
+
 ## 2026-12-08 — Start playback from a queue position
 
 ### Context

@@ -147,14 +147,19 @@ function renderPlaylists() {
   playlistList.replaceChildren();
 
   playlists.forEach((playlist) => {
-    const card = document.createElement("button");
-    card.type = "button";
+    const card = document.createElement("article");
     card.className = "playlist-card";
-    card.setAttribute("aria-pressed", String(playlist.id === selectedPlaylistId));
-    card.innerHTML = `<span class="playlist-art ${playlist.tone}" aria-hidden="true"></span>
+    card.setAttribute("role", "group");
+    card.classList.toggle("is-selected", playlist.id === selectedPlaylistId);
+    card.setAttribute("aria-label", `${playlist.name} playlist`);
+    const select = document.createElement("button");
+    select.type = "button";
+    select.className = "playlist-card-select";
+    select.setAttribute("aria-pressed", String(playlist.id === selectedPlaylistId));
+    select.innerHTML = `<span class="playlist-art ${playlist.tone}" aria-hidden="true"></span>
       <span><span class="playlist-name"></span><span class="playlist-count"></span></span>
       <span class="playlist-total" aria-hidden="true">♫</span>`;
-    const art = card.querySelector(".playlist-art");
+    const art = select.querySelector(".playlist-art");
     if (playlist.coverUrl) {
       const cover = document.createElement("img");
       cover.src = playlist.coverUrl;
@@ -163,10 +168,10 @@ function renderPlaylists() {
     } else {
       art.textContent = playlist.icon;
     }
-    card.querySelector(".playlist-name").textContent = playlist.name;
+    select.querySelector(".playlist-name").textContent = playlist.name;
     const count = playlist.order.length;
-    card.querySelector(".playlist-count").textContent = `${count} ${count === 1 ? "track" : "tracks"}`;
-    card.addEventListener("click", () => {
+    select.querySelector(".playlist-count").textContent = `${count} ${count === 1 ? "track" : "tracks"}`;
+    select.addEventListener("click", () => {
       selectedPlaylistId = playlist.id;
       playlistStatus.textContent = "Original order follows when tracks were added.";
       playlistQueueStatus.textContent = "Drag a song to rearrange the queue.";
@@ -174,6 +179,18 @@ function renderPlaylists() {
       renderPlaylistDialog();
       if (!playlistDialog.open) playlistDialog.showModal();
     });
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "playlist-card-play playlist-track-play";
+    play.textContent = "▶ Play";
+    play.title = `Play ${playlist.name} from the first song`;
+    play.setAttribute("aria-label", `Play ${playlist.name} from the first song`);
+    play.addEventListener("click", () => {
+      selectedPlaylistId = playlist.id;
+      renderPlaylists();
+      playPlaylist(playlist.id);
+    });
+    card.append(select, play);
     playlistList.append(card);
   });
 
